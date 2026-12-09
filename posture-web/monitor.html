@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>坐姿监控</title>
+  <style>
+    :root {
+      --lime: #c8ff3d;
+      --ink: #12141a;
+      --muted: #5c6578;
+      --line: #e6eaf2;
+      --ok: #0f7b0f;
+      --near: #9d5d00;
+      --bad: #c42b1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+      color: #fff;
+      background-color: #2457ff;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 56px 56px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      height: 72px;
+      padding: 0 22px;
+      background: rgba(26, 63, 214, 0.92);
+    }
+    .wordmark, .nav a, .display, .kicker, .read, button.primary {
+      font-family: "Arial Black", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    }
+    .wordmark { color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
+    .nav { display: flex; gap: 8px; }
+    .nav a {
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nav a.on { background: var(--lime); color: #10204a; }
+    header button#lang {
+      margin-left: auto;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+    }
+    main { padding: 18px 28px 48px; }
+    .kicker { margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; }
+    .display {
+      margin: 0 0 28px;
+      font-size: clamp(56px, 8vw, 96px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+    }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .summary .card {
+      background: #fff;
+      color: var(--ink);
+      border-radius: 28px;
+      padding: 22px 22px 18px;
+      min-height: 220px;
+      box-shadow: 0 16px 36px rgba(10, 24, 80, 0.16);
+    }
+    .summary h2 { margin: 0; font-size: 18px; }
+    .summary .status { margin-top: 18px; padding: 8px 14px; border-radius: 999px; font-weight: 800; }
+    .hand { margin: 10px 0 0; color: var(--muted); font-weight: 700; }
+    .metric { margin-top: 22px; }
+    .metric span { display: block; color: var(--muted); font-size: 14px; }
+    .read { display: block; margin-top: 4px; font-size: 42px; letter-spacing: -0.04em; line-height: 1; }
+    .idle {
+      display: none;
+      margin: 8px 0 18px;
+      padding: 28px;
+      border-radius: 28px;
+      background: rgba(16, 32, 74, 0.28);
+      font-size: 22px;
+      font-weight: 800;
+    }
+    body.off .summary { display: none; }
+    body.off .idle { display: block; }
+    .sheet {
+      margin-top: 28px;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 36px;
+      padding: 22px;
+    }
+    button, select, input.num {
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #d5dbe8;
+      border-radius: 4px;
+    }
+    button { cursor: pointer; height: 28px; padding: 0 10px; }
+    button.primary {
+      background: var(--lime);
+      color: #10204a;
+      border-color: var(--lime);
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    button.busy { background: var(--bad); border-color: var(--bad); color: #fff; }
+    .panel { display: flex; flex-direction: column; gap: 8px; }
+    .cards, .groups { display: grid; gap: 8px; }
+    .cards { grid-template-columns: 1fr; }
+    .groups { grid-template-columns: 1fr 1fr; }
+    .detail, .group, .actions {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(16, 32, 74, 0.06);
+    }
+    .detail { border-left-width: 2px; padding: 6px 8px 4px; }
+    .detail.ok { border-left-color: var(--ok); }
+    .detail.near { border-left-color: #d4a017; }
+    .detail.bad { border-left-color: var(--bad); }
+    .detail.unknown { border-left-color: #b7c3d3; }
+    .card-top, .group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .detail h2, .group h3 { margin: 0; font-size: 14px; font-weight: 700; }
+    .status {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f0f0f0;
+      color: #5d5d5d;
+    }
+    .status.ok { background: #dff6dd; color: var(--ok); }
+    .status.near { background: #fff4ce; color: var(--near); }
+    .status.bad { background: #fde7e9; color: var(--bad); }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; margin-top: 4px; }
+    .m { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .m span { color: var(--muted); flex: none; }
+    .m b { font-weight: 700; }
+    .m i { margin-left: auto; font-style: normal; color: var(--muted); }
+    .m.ok i { color: var(--ok); }
+    .m.near i { color: var(--near); }
+    .m.bad i { color: var(--bad); }
+    .note, .group-note, #notice { margin: 2px 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+    .actions { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; }
+    .action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+    .legend { display: flex; gap: 10px; margin-left: auto; color: var(--muted); font-size: 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .legend i { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+    .legend .ok { background: var(--ok); }
+    .legend .near { background: #d4a017; }
+    .legend .bad { background: var(--bad); }
+    .conf { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 160px; margin: 0; font-size: 13px; }
+    .conf input[type="range"] { flex: 1; }
+    .conf .num { width: 4.4em; flex: none; }
+    .group { display: flex; flex-direction: column; padding: 6px 8px 4px; }
+    .badge {
+      display: inline-block;
+      margin-right: 6px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f0f0f0;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tol .badge { background: #e8f3fc; color: #1a3fd6; }
+    label.param {
+      display: grid;
+      grid-template-columns: 7em minmax(72px, 1fr) 4.1em;
+      gap: 8px;
+      align-items: center;
+      min-height: 26px;
+      margin: 0;
+      font-size: 13px;
+    }
+    label.param > span { white-space: nowrap; }
+    label.param.flash { animation: saved 1.2s ease; border-radius: 6px; }
+    @keyframes saved { from { background: #cfe4f7; } to { background: transparent; } }
+    input[type="range"] { width: 100%; height: 16px; accent-color: #2457ff; }
+    input.num { width: 100%; height: 24px; padding: 0 4px; text-align: right; font-variant-numeric: tabular-nums; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0; }
+    .check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
+    .check select { padding: 4px 8px; }
+    .wrist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .wrist-grid label.param { grid-template-columns: 3.2em minmax(36px, 1fr) 3.8em; }
+    .homework-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .homework-bar h2 { margin: 0; font-size: 22px; }
+    .homework-bar input {
+      flex: 1 1 180px;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+    }
+    .homework-count { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .shot {
+      display: grid;
+      grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    .shot img { width: 100%; border-radius: 16px; background: #eef2f8; cursor: pointer; }
+    .shot time { color: var(--muted); font-size: 13px; }
+    .shot pre, .homework-view pre {
+      margin: 8px 0;
+      white-space: pre-wrap;
+      font: 16px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+    }
+    .shot pre { max-height: 4.7em; overflow: hidden; }
+    .shot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .homework-view {
+      width: min(880px, 92vw);
+      border: 0;
+      border-radius: 24px;
+      padding: 18px;
+      color: var(--ink);
+    }
+    .homework-view img { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 16px; background: #eef2f8; }
+    .homework-view::backdrop { background: rgba(16, 32, 74, 0.55); }
+    @media (max-width: 900px) {
+      .summary, .cards, .groups, .wrist-grid, .shot { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="off">
+  <header>
+    <a class="wordmark" id="brand" href="/" target="_blank" rel="noopener"></a>
+    <nav class="nav">
+      <a href="/" target="_blank" rel="noopener" data-i18n="appEnd"></a>
+      <a class="on" href="/monitor" data-i18n="monitorEnd"></a>
+    </nav>
+    <button id="lang" type="button"></button>
+  </header>
+  <main>
+    <p class="kicker" data-i18n="monitorEnd"></p>
+    <h1 class="display"><span data-i18n="heroA"></span><br /><span data-i18n="heroB"></span></h1>
+    <p class="idle" data-i18n="idle"></p>
+    <div class="summary">
+      <article class="card">
+        <h2 data-i18n="sit"></h2>
+        <div id="sit-badge" class="status"></div>
+      </article>
+      <article class="card">
+        <h2 data-i18n="pen"></h2>
+        <div id="pen-badge" class="status"></div>
+        <p id="pen-hand" class="hand"></p>
+      </article>
+      <article class="card">
+        <h2 data-i18n="readings"></h2>
+        <div class="metric"><span data-i18n="shoulder"></span><b id="shoulder" class="read">—</b></div>
+        <div class="metric"><span data-i18n="headDrop"></span><b id="headDrop" class="read">—</b></div>
+        <div class="metric"><span data-i18n="elbow"></span><b id="elbow" class="read">—</b></div>
+        <div class="metric"><span data-i18n="forearm"></span><b id="forearm" class="read">—</b></div>
+      </article>
+    </div>
+    <section class="sheet homework" id="homework-panel">
+      <div class="homework-bar">
+        <h2 data-i18n="workTitle"></h2>
+        <input id="homework-search" type="search" />
+        <span id="homework-count" class="homework-count"></span>
+        <button id="homework-clear" type="button" data-i18n="workClear"></button>
+      </div>
+      <p class="group-note" id="homework-empty" data-i18n="workEmpty"></p>
+      <div id="homework-list"></div>
+    </section>
+    <dialog id="homework-view" class="homework-view">
+      <img id="homework-view-img" alt="" />
+      <pre id="homework-view-text"></pre>
+      <button id="homework-view-close" type="button" data-i18n="workClose"></button>
+    </dialog>
+    <form class="sheet panel" id="controls" autocomplete="off">
+      <div class="cards">
+        <article class="detail unknown" id="sit-card">
+          <div class="card-top">
+            <h2 id="sit-title"></h2>
+            <div id="sit-status" class="status"></div>
+          </div>
+          <div id="sit-metrics" class="metrics"></div>
+        </article>
+        <article class="detail unknown" id="pen-card">
+          <div class="card-top">
+            <h2 id="pen-title"></h2>
+            <div id="pen-status" class="status"></div>
+          </div>
+          <div id="pen-metrics" class="metrics"></div>
+          <p id="pen-note" class="note"></p>
+        </article>
+      </div>
+      <div class="actions">
+        <div class="action-row">
+          <button id="mode-norm" class="primary" type="button"></button>
+          <button id="reset-defaults" type="button" data-i18n="resetDefaults"></button>
+          <div class="legend">
+            <span><i class="ok"></i><span data-i18n="legendOk"></span></span>
+            <span><i class="near"></i><span data-i18n="legendNear"></span></span>
+            <span><i class="bad"></i><span data-i18n="legendBad"></span></span>
+          </div>
+        </div>
+        <p id="notice"></p>
+        <p class="group-note" data-i18n="noteGlobals"></p>
+        <div class="action-row">
+          <label class="conf"><span data-i18n="tolScale"></span><input id="tol_scale" type="range" min="0.5" max="2" step="0.05" value="1.00" /><input class="num" type="number" data-for="tol_scale" min="0.5" max="2" step="0.05" /></label>
+          <label class="conf"><span data-i18n="buffer"></span><input id="buffer_s" type="range" min="0" max="30" step="1" value="5" /><input class="num" type="number" data-for="buffer_s" min="0" max="30" step="1" /></label>
+          <label class="conf"><span data-i18n="kpt_conf"></span><input id="kpt_conf" type="range" min="0.05" max="0.95" step="0.05" value="0.50" /><input class="num" type="number" data-for="kpt_conf" min="0.05" max="0.95" step="0.05" /></label>
+          <div class="checks">
+            <label class="check"><span data-i18n="hand"></span>
+              <select id="hand">
+                <option value="auto"></option>
+                <option value="left"></option>
+                <option value="right"></option>
+              </select>
+            </label>
+            <label class="check"><input id="show_guides" type="checkbox" checked /><span data-i18n="guides"></span></label>
+            <label class="check"><input id="show_nodes" type="checkbox" checked /><span data-i18n="nodes"></span></label>
+            <label class="check"><input id="drag_edit" type="checkbox" /><span data-i18n="drag"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="groups">
+        <section class="group">
+          <div class="group-head"><h3><span class="badge" data-i18n="kindStd"></span><span data-i18n="partSit"></span></h3></div>
+          <p class="group-note" data-i18n="noteSitStd"></p>
+          <label class="param"><span data-i18n="shoulderTarget"></span><input id="shoulder_target_deg" type="range" min="-80" max="80" step="1" value="0" /><input class="num" type="number" data-for="shoulder_target_deg" min="-80" max="80" step="1" /></label>
+          <label class="param"><span data-i18n="torsoTarget"></span><input id="torso_target_deg" type="range" min="-80" max="80" step="1" value="0" /><input class="num" type="number" data-for="torso_target_deg" min="-80" max="80" step="1" /></label>
+          <label class="param"><span data-i18n="headTarget"></span><input id="head_target_x" type="range" min="-1" max="1" step="0.01" value="0" /><input class="num" type="number" data-for="head_target_x" min="-1" max="1" step="0.01" /></label>
+          <label class="param"><span data-i18n="headDropTarget"></span><input id="head_target_drop" type="range" min="-0.2" max="2" step="0.01" value="0.70" /><input class="num" type="number" data-for="head_target_drop" min="-0.2" max="2" step="0.01" /></label>
+          <label class="param"><span data-i18n="chestTarget"></span><input id="chest_gap" type="range" min="0.2" max="1.8" step="0.01" value="0.90" /><input class="num" type="number" data-for="chest_gap" min="0.2" max="1.8" step="0.01" /></label>
+        </section>
+        <section class="group tol">
+          <div class="group-head"><h3><span class="badge" data-i18n="kindTol"></span><span data-i18n="partSit"></span></h3></div>
+          <p class="group-note" data-i18n="noteSitTol"></p>
+          <label class="param"><span data-i18n="shoulderTol"></span><input id="shoulder_max_deg" type="range" min="1" max="45" step="1" value="12" /><input class="num" type="number" data-for="shoulder_max_deg" min="1" max="45" step="1" /></label>
+          <label class="param"><span data-i18n="torsoTol"></span><input id="torso_max_deg" type="range" min="1" max="45" step="1" value="15" /><input class="num" type="number" data-for="torso_max_deg" min="1" max="45" step="1" /></label>
+          <label class="param"><span data-i18n="headTol"></span><input id="head_max_ratio" type="range" min="0.05" max="1" step="0.01" value="0.35" /><input class="num" type="number" data-for="head_max_ratio" min="0.05" max="1" step="0.01" /></label>
+          <label class="param"><span data-i18n="headDropTol"></span><input id="head_drop_tol" type="range" min="0.02" max="1" step="0.01" value="0.35" /><input class="num" type="number" data-for="head_drop_tol" min="0.02" max="1" step="0.01" /></label>
+          <label class="param"><span data-i18n="chestTol"></span><input id="chest_gap_tol" type="range" min="0.02" max="0.6" step="0.01" value="0.12" /><input class="num" type="number" data-for="chest_gap_tol" min="0.02" max="0.6" step="0.01" /></label>
+        </section>
+        <section class="group">
+          <div class="group-head"><h3><span class="badge" data-i18n="kindStd"></span><span data-i18n="partArm"></span></h3></div>
+          <p class="group-note" data-i18n="noteArmStd"></p>
+          <label class="param"><span data-i18n="elbowTarget"></span><input id="elbow_target_deg" type="range" min="0" max="180" step="1" value="105" /><input class="num" type="number" data-for="elbow_target_deg" min="0" max="180" step="1" /></label>
+          <label class="param"><span data-i18n="forearmTarget"></span><input id="forearm_target_deg" type="range" min="-180" max="180" step="1" value="0" /><input class="num" type="number" data-for="forearm_target_deg" min="-180" max="180" step="1" /></label>
+          <label class="param"><span data-i18n="wristTargetX"></span><input id="wrist_target_x" type="range" min="-2" max="2.5" step="0.01" value="0" /><input class="num" type="number" data-for="wrist_target_x" min="-2" max="2.5" step="0.01" /></label>
+          <label class="param"><span data-i18n="wristTargetY"></span><input id="wrist_target_y" type="range" min="-2" max="2.5" step="0.01" value="0" /><input class="num" type="number" data-for="wrist_target_y" min="-2" max="2.5" step="0.01" /></label>
+        </section>
+        <section class="group tol">
+          <div class="group-head"><h3><span class="badge" data-i18n="kindTol"></span><span data-i18n="partArm"></span></h3></div>
+          <p class="group-note" data-i18n="noteArmTol"></p>
+          <label class="param"><span data-i18n="elbowTol"></span><input id="elbow_tol_deg" type="range" min="1" max="90" step="1" value="35" /><input class="num" type="number" data-for="elbow_tol_deg" min="1" max="90" step="1" /></label>
+          <label class="param"><span data-i18n="forearmTol"></span><input id="forearm_tol_deg" type="range" min="1" max="90" step="1" value="25" /><input class="num" type="number" data-for="forearm_tol_deg" min="1" max="90" step="1" /></label>
+          <div class="wrist-grid">
+            <label class="param"><span data-i18n="wristUp"></span><input id="wrist_up" type="range" min="0" max="2.5" step="0.01" value="0" /><input class="num" type="number" data-for="wrist_up" min="0" max="2.5" step="0.01" /></label>
+            <label class="param"><span data-i18n="wristDown"></span><input id="wrist_down" type="range" min="0" max="2.5" step="0.01" value="1.50" /><input class="num" type="number" data-for="wrist_down" min="0" max="2.5" step="0.01" /></label>
+            <label class="param"><span data-i18n="wristLeft"></span><input id="wrist_left" type="range" min="0" max="2.5" step="0.01" value="1" /><input class="num" type="number" data-for="wrist_left" min="0" max="2.5" step="0.01" /></label>
+            <label class="param"><span data-i18n="wristRight"></span><input id="wrist_right" type="range" min="0" max="2.5" step="0.01" value="1" /><input class="num" type="number" data-for="wrist_right" min="0" max="2.5" step="0.01" /></label>
+          </div>
+        </section>
+      </div>
+    </form>
+  </main>
+  <script>
+    const TEXT = {
+      zh: {
+        title: "坐姿监控", brand: "坐姿", heroA: "坐姿", heroB: "书写", appEnd: "应用端", monitorEnd: "监控端", lang: "English",
+        sit: "坐姿", pen: "书写手臂", readings: "关键读数", shoulder: "肩线", headDrop: "低头", elbow: "肘角", forearm: "前臂",
+        left: "左手", right: "右手", auto: "自动", hand: "书写手", idle: "应用端尚未打开摄像头",
+        workTitle: "作业", workEmpty: "还没有上传的作业", workReading: "正在识别文字…",
+        workBlank: "没有识别到文字", workOcrOff: "这一张暂时无法识别",
+        workSearch: "搜索文字", workClear: "清空", workClearAsk: "清空全部作业？",
+        workCount: "{n} 张", workView: "查看", workCopy: "复制", workCopied: "已复制",
+        workDelete: "删除", workClose: "关闭",
+        ok: "通过", near: "接近", bad: "偏离", unknown: "无法判断",
+        kindStd: "标准", kindTol: "宽容", partSit: "坐姿", partArm: "书写手臂",
+        noteSitStd: "低头越大脸越低；头左右以画面右为正。鼻到胸口是鼻子高出胸口多少，变小就是驼背。",
+        noteSitTol: "这是 1 倍时的单项宽容，还会再乘总宽容。鼻到胸口只在比标准更低时算偏离。",
+        noteArmStd: "相对书写肩，沿肩线量，右和下为正，单位是肩宽。",
+        noteArmTol: "四个方向分开限制。向上为 0 时，一抬高即超出。比 0.04 个肩宽或 6° 更小的晃动不算偏离。单帧丢点先保持这只手。腕比标准更靠身体中线时，整条手臂仍算通过。",
+        shoulderTarget: "肩线 °", torsoTarget: "躯干 °", headTarget: "头左右", headDropTarget: "低头", chestTarget: "鼻到胸口",
+        shoulderTol: "肩线 °", torsoTol: "躯干 °", headTol: "头左右", headDropTol: "低头", chestTol: "鼻到胸口",
+        elbowTarget: "肘角 °", forearmTarget: "前臂 °", wristTargetX: "腕左右", wristTargetY: "腕上下",
+        elbowTol: "肘角 °", forearmTol: "前臂 °", wristUp: "向上", wristDown: "向下", wristLeft: "向左", wristRight: "向右",
+        kpt_conf: "置信度", modeNorm: "记录规范", normCancel: "取消记录", resetDefaults: "恢复默认",
+        noticeIdle: "标准是正确姿势。总宽容把每一项宽容一起放大或缩小。记录规范只改标准。",
+        tolScale: "总宽容", buffer: "缓冲 秒",
+        noteGlobals: "缓冲这几秒里出现过通过或接近，结论就算通过。一直偏离到缓冲结束才算偏离。",
+        normCount: "请保持要记录的姿势，倒数结束后开始采样。", normRecord: "正在记录这一秒里的姿势。",
+        normDone: "已用 {n} 帧姿势更新标准", normSitOnly: "已更新坐姿标准。这一秒没有稳定的书写手臂。",
+        normEmpty: "没有采到可靠姿势，标准未改。", normNeedCamera: "请先打开摄像头。", resetDone: "已恢复默认标准和宽容度。",
+        legendOk: "通过", legendNear: "接近", legendBad: "偏离", drag: "画面调整",
+        penNote: "只判断肩、肘、腕，不判断手指怎么握笔。", guides: "引导线", nodes: "节点", standard: "标准",
+        shoulderVal: "肩线", torsoVal: "躯干", headVal: "头左右", chestVal: "鼻到胸口",
+        elbowVal: "肘角", forearmVal: "前臂", wristX: "腕左右", wristY: "腕上下",
+      },
+      en: {
+        title: "Posture monitor", brand: "Posture", heroA: "Sitting", heroB: "Writing", appEnd: "App", monitorEnd: "Monitor", lang: "中文",
+        sit: "Sitting", pen: "Writing arm", readings: "Readings", shoulder: "Shoulders", headDrop: "Chin", elbow: "Elbow", forearm: "Forearm",
+        left: "Left", right: "Right", auto: "Auto", hand: "Hand", idle: "The app has not started the camera",
+        workTitle: "Homework", workEmpty: "No homework has been uploaded", workReading: "Reading the page…",
+        workBlank: "No text recognized", workOcrOff: "This photo could not be read",
+        workSearch: "Search text", workClear: "Clear", workClearAsk: "Remove every homework photo?",
+        workCount: "{n}", workView: "View", workCopy: "Copy", workCopied: "Copied",
+        workDelete: "Delete", workClose: "Close",
+        ok: "Pass", near: "Close", bad: "Off", unknown: "Unknown",
+        kindStd: "Standard", kindTol: "Range", partSit: "Sitting", partArm: "Writing arm",
+        noteSitStd: "A larger chin value means the face is lower. Rightward is positive. Nose–chest is how far the nose sits above the chest; smaller is a hunch.",
+        noteSitTol: "Each range is at 1×, then multiplied by all ranges. Nose–chest fails only when lower than the standard.",
+        noteArmStd: "From the writing shoulder, along the shoulder line; right and down are positive.",
+        noteArmTol: "Up of 0 fails as soon as the wrist rises. Jitter under 0.04 shoulder-widths or 6° does not count, and one missing frame keeps the same hand. A wrist closer to the midline than the saved standard still passes.",
+        shoulderTarget: "Shoulder °", torsoTarget: "Torso °", headTarget: "Head side", headDropTarget: "Chin down", chestTarget: "Nose–chest",
+        shoulderTol: "Shoulder °", torsoTol: "Torso °", headTol: "Head side", headDropTol: "Chin down", chestTol: "Nose–chest",
+        elbowTarget: "Elbow °", forearmTarget: "Forearm °", wristTargetX: "Wrist side", wristTargetY: "Wrist high",
+        elbowTol: "Elbow °", forearmTol: "Forearm °", wristUp: "Up", wristDown: "Down", wristLeft: "Left", wristRight: "Right",
+        kpt_conf: "Confidence", modeNorm: "Record standard", normCancel: "Cancel", resetDefaults: "Restore defaults",
+        noticeIdle: "Standards are the correct pose. All ranges scales every tolerance together. Recording changes standards only.",
+        tolScale: "All ranges", buffer: "Grace s",
+        noteGlobals: "Pass or close inside the grace time counts as pass. Off counts only after the grace ends.",
+        normCount: "Hold the pose you want to save. Sampling starts when the count ends.", normRecord: "Recording this second of posture.",
+        normDone: "Standard updated from {n} frames", normSitOnly: "Sitting standard updated. No stable writing arm in that second.",
+        normEmpty: "No reliable pose was captured. The standard was left unchanged.", normNeedCamera: "Start the camera first.",
+        resetDone: "Standards and ranges restored to defaults.",
+        legendOk: "Pass", legendNear: "Close", legendBad: "Off", drag: "Pose adjust",
+        penNote: "Scores shoulder, elbow, and wrist. Fingers are not scored.", guides: "Guides", nodes: "Nodes", standard: "Standard",
+        shoulderVal: "Shoulder", torsoVal: "Torso", headVal: "Head side", chestVal: "Nose–chest",
+        elbowVal: "Elbow", forearmVal: "Forearm", wristX: "Wrist side", wristY: "Wrist high",
+      },
+    };
+    const FIELDS = [
+      "kpt_conf", "shoulder_target_deg", "torso_target_deg", "head_target_x", "head_target_drop", "chest_gap",
+      "shoulder_max_deg", "torso_max_deg", "head_max_ratio", "head_drop_tol", "chest_gap_tol",
+      "elbow_target_deg", "forearm_target_deg", "wrist_target_x", "wrist_target_y",
+      "elbow_tol_deg", "forearm_tol_deg", "wrist_up", "wrist_down", "wrist_left", "wrist_right", "tol_scale", "buffer_s",
+    ];
+    let lang = localStorage.getItem("posture-lang") || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+    let appliedRev = 0;
+    let applying = false;
+    let recording = false;
+    let lastLive = { on: false };
+    const t = (key) => TEXT[lang][key] || "";
+
+    function fill(text, n) {
+      return n ? String(text).split("{n}").join(String(n)) : text;
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang === "zh" ? "zh" : "en";
+      document.title = t("title");
+      document.getElementById("brand").textContent = t("brand");
+      document.getElementById("lang").textContent = t("lang");
+      document.querySelector("#hand option[value=auto]").textContent = t("auto");
+      document.querySelector("#hand option[value=left]").textContent = t("left");
+      document.querySelector("#hand option[value=right]").textContent = t("right");
+      document.getElementById("pen-note").textContent = t("penNote");
+      for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+      document.getElementById("homework-search").placeholder = t("workSearch");
+      syncRecordButton();
+      paintHomework();
+      paintLive(lastLive);
+    }
+
+    function fieldNum(name) {
+      return Number(document.getElementById(name).value);
+    }
+
+    function bandLevel(offset, limit) {
+      if (offset <= limit) return "ok";
+      if (offset <= limit * 1.2) return "near";
+      return "bad";
+    }
+
+    function metricFloor(name, value, target, limit, digits) {
+      if (value == null || !Number.isFinite(Number(value))) return `<div class="m unknown"><span>${name}</span><b>—</b><i></i></div>`;
+      const delta = Number(value) - target;
+      const level = bandLevel(Math.max(0, target - Number(value)), limit);
+      const diff = `${delta >= 0 ? "+" : ""}${delta.toFixed(digits)}`;
+      return `<div class="m ${level}"><span>${name}</span><b>${Number(value).toFixed(digits)}</b><i title="${t("standard")} ${Number(target).toFixed(digits)}">${diff}</i></div>`;
+    }
+
+    function metricCell(name, value, target, limit, digits, suffix, deadband) {
+      if (value == null || !Number.isFinite(Number(value))) return `<div class="m unknown"><span>${name}</span><b>—</b><i></i></div>`;
+      const delta = Number(value) - target;
+      const level = bandLevel(Math.max(0, Math.abs(delta) - (deadband || 0)), limit);
+      const diff = `${delta >= 0 ? "+" : ""}${delta.toFixed(digits)}`;
+      return `<div class="m ${level}"><span>${name}</span><b>${Number(value).toFixed(digits)}${suffix}</b><i title="${t("standard")} ${Number(target).toFixed(digits)}${suffix}">${diff}</i></div>`;
+    }
+
+    function showStatus(id, status) {
+      const node = document.getElementById(id);
+      const name = ["ok", "near", "bad"].includes(status) ? status : "unknown";
+      node.className = `status ${name}`;
+      node.textContent = t(name);
+      return name;
+    }
+
+    function showNum(id, value, suffix) {
+      const node = document.getElementById(id);
+      node.textContent = value == null || Number.isNaN(Number(value)) ? "—" : `${Number(value).toFixed(1)}${suffix}`;
+    }
+
+    function paintLive(data) {
+      lastLive = data || { on: false };
+      const on = Boolean(lastLive.on);
+      document.body.classList.toggle("off", !on);
+      const sitStatus = on ? lastLive.sitStatus : "unknown";
+      const penStatus = on ? lastLive.penStatus : "unknown";
+      showStatus("sit-badge", sitStatus);
+      showStatus("pen-badge", penStatus);
+      document.getElementById("sit-card").className = `detail ${showStatus("sit-status", sitStatus)}`;
+      document.getElementById("pen-card").className = `detail ${showStatus("pen-status", penStatus)}`;
+      document.getElementById("sit-title").textContent = t("sit");
+      document.getElementById("pen-title").textContent = lastLive.hand ? `${t("pen")} · ${t(lastLive.hand)}` : t("pen");
+      document.getElementById("pen-hand").textContent = lastLive.hand ? t(lastLive.hand) : "";
+      if (!on) {
+        showNum("shoulder", null, "");
+        showNum("headDrop", null, "");
+        showNum("elbow", null, "");
+        showNum("forearm", null, "");
+      } else {
+        showNum("shoulder", lastLive.shoulder, "°");
+        showNum("headDrop", lastLive.headDrop, "");
+        showNum("elbow", lastLive.elbow, "°");
+        showNum("forearm", lastLive.forearm, "°");
+      }
+      const sit = on ? lastLive : {};
+      const pen = on ? lastLive : {};
+      document.getElementById("sit-metrics").innerHTML = [
+        metricCell(t("shoulderVal"), sit.shoulder, fieldNum("shoulder_target_deg"), fieldNum("shoulder_max_deg"), 1, "°"),
+        metricCell(t("torsoVal"), sit.torso, fieldNum("torso_target_deg"), fieldNum("torso_max_deg"), 1, "°"),
+        metricCell(t("headVal"), sit.head, fieldNum("head_target_x"), fieldNum("head_max_ratio"), 2, ""),
+        metricCell(t("headDrop"), sit.headDrop, fieldNum("head_target_drop"), fieldNum("head_drop_tol"), 2, ""),
+        metricFloor(t("chestVal"), sit.chest, fieldNum("chest_gap"), fieldNum("chest_gap_tol"), 2),
+      ].join("");
+      const hand = pen.hand;
+      const inward = hand === "right" ? fieldNum("wrist_target_x") - Number(pen.wristX) >= 0.02
+        : hand === "left" ? Number(pen.wristX) - fieldNum("wrist_target_x") >= 0.02 : false;
+      let xLimit = fieldNum("wrist_right");
+      let yLimit = fieldNum("wrist_down");
+      if (pen.wristX != null && pen.wristY != null) {
+        const dx = Number(pen.wristX) - fieldNum("wrist_target_x");
+        const dy = Number(pen.wristY) - fieldNum("wrist_target_y");
+        xLimit = inward ? 99 : dx >= 0 ? fieldNum("wrist_right") : fieldNum("wrist_left");
+        yLimit = inward ? 99 : dy >= 0 ? fieldNum("wrist_down") : fieldNum("wrist_up");
+      }
+      document.getElementById("pen-metrics").innerHTML = [
+        metricCell(t("elbowVal"), pen.elbow, fieldNum("elbow_target_deg"), inward ? 180 : fieldNum("elbow_tol_deg"), 1, "°", 6),
+        metricCell(t("forearmVal"), pen.forearm, fieldNum("forearm_target_deg"), inward ? 180 : fieldNum("forearm_tol_deg"), 1, "°", 6),
+        metricCell(t("wristX"), pen.wristX, fieldNum("wrist_target_x"), xLimit, 2, "", 0.04),
+        metricCell(t("wristY"), pen.wristY, fieldNum("wrist_target_y"), yLimit, 2, "", 0.04),
+      ].join("");
+    }
+
+    function syncRecordButton() {
+      const button = document.getElementById("mode-norm");
+      button.textContent = recording ? t("normCancel") : t("modeNorm");
+      button.classList.toggle("busy", recording);
+    }
+
+    function collectBody() {
+      const body = { hand: document.getElementById("hand").value };
+      for (const name of FIELDS) body[name] = document.getElementById(name).value;
+      body.show_guides = document.getElementById("show_guides").checked;
+      body.show_nodes = document.getElementById("show_nodes").checked;
+      body.drag_edit = document.getElementById("drag_edit").checked;
+      return body;
+    }
+
+    async function pushForm() {
+      if (applying) return;
+      try {
+        const response = await fetch("/controls", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: collectBody() }),
+        });
+        if (response.ok) appliedRev = (await response.json()).rev || appliedRev;
+      } catch (_err) {
+        /* The app keeps scoring with the last standards it received. */
+      }
+    }
+
+    function fillControls(body) {
+      if (!body) return;
+      const form = document.getElementById("controls");
+      if (form.contains(document.activeElement)) return;
+      applying = true;
+      for (const name of FIELDS) {
+        if (body[name] == null) continue;
+        const range = document.getElementById(name);
+        range.value = body[name];
+        const num = document.querySelector(`input.num[data-for="${name}"]`);
+        if (num) num.value = body[name];
+      }
+      if (body.hand) document.getElementById("hand").value = body.hand;
+      if (body.show_guides != null) document.getElementById("show_guides").checked = Boolean(body.show_guides);
+      if (body.show_nodes != null) document.getElementById("show_nodes").checked = Boolean(body.show_nodes);
+      if (body.drag_edit != null) document.getElementById("drag_edit").checked = Boolean(body.drag_edit);
+      applying = false;
+      paintLive(lastLive);
+    }
+
+    function flashRows(keys) {
+      for (const key of keys || []) {
+        const input = document.getElementById(key);
+        const row = input && input.closest(".param");
+        if (!row) continue;
+        row.classList.remove("flash");
+        void row.offsetWidth;
+        row.classList.add("flash");
+      }
+    }
+
+    async function pollControls() {
+      let data;
+      try {
+        const response = await fetch("/controls", { cache: "no-store" });
+        if (!response.ok) return;
+        data = await response.json();
+      } catch (_err) {
+        return;
+      }
+      if (data.rev && data.rev !== appliedRev && data.body) {
+        const rev = data.rev;
+        fillControls(data.body);
+        if (!document.getElementById("controls").contains(document.activeElement)) {
+          appliedRev = rev;
+          flashRows(data.flash);
+        }
+      }
+      if (Boolean(data.recording) !== recording) {
+        recording = Boolean(data.recording);
+        syncRecordButton();
+      }
+      const notice = data.notice || {};
+      document.getElementById("notice").textContent = notice.key ? fill(t(notice.key), notice.n) : t("noticeIdle");
+    }
+
+    async function pollLive() {
+      let data = { on: false };
+      try {
+        const response = await fetch("/live", { cache: "no-store" });
+        if (response.ok) data = await response.json();
+      } catch (_err) {
+        data = { on: false };
+      }
+      paintLive(data);
+    }
+
+    function clampInput(name, value) {
+      const range = document.getElementById(name);
+      if (!range || range.type !== "range") return null;
+      const num = Number(value);
+      if (!Number.isFinite(num)) return null;
+      const lo = Number(range.min);
+      const hi = Number(range.max);
+      const step = Number(range.step) || 1;
+      const snapped = Math.round((Math.min(hi, Math.max(lo, num)) - lo) / step) * step + lo;
+      const digits = (String(range.step).split(".")[1] || "").length;
+      return snapped.toFixed(digits);
+    }
+
+    document.getElementById("controls").addEventListener("submit", (event) => event.preventDefault());
+    document.getElementById("controls").addEventListener("input", (event) => {
+      if (applying) return;
+      const target = event.target;
+      const id = target.classList.contains("num") ? target.dataset.for : target.id;
+      if (target.classList.contains("num")) {
+        const next = clampInput(id, target.value);
+        if (next != null) document.getElementById(id).value = next;
+      } else if (target.type === "range") {
+        const num = document.querySelector(`input.num[data-for="${id}"]`);
+        if (num && document.activeElement !== num) num.value = target.value;
+      }
+      paintLive(lastLive);
+      pushForm();
+    });
+    document.getElementById("mode-norm").addEventListener("click", () => {
+      fetch("/controls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command: recording ? "cancel" : "record" }),
+      }).catch(() => {});
+    });
+    document.getElementById("reset-defaults").addEventListener("click", () => {
+      fetch("/controls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command: "reset" }),
+      }).catch(() => {});
+    });
+    document.getElementById("homework-search").addEventListener("input", (event) => {
+      homeworkQuery = event.target.value;
+      paintHomework();
+    });
+    document.getElementById("homework-clear").addEventListener("click", () => {
+      if (!homeworkItems.length || !window.confirm(t("workClearAsk"))) return;
+      fetch("/homework", { method: "DELETE" }).then(() => pollHomework());
+    });
+    document.getElementById("homework-view-close").addEventListener("click", () => {
+      document.getElementById("homework-view").close();
+    });
+    document.querySelector(".nav a.on").addEventListener("click", (event) => event.preventDefault());
+    document.getElementById("lang").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      localStorage.setItem("posture-lang", lang);
+      applyLang();
+    });
+    const OCR_FAIL = "\u0000";
+    const seenText = new Map();
+    let homeworkItems = [];
+    let homeworkKey = "";
+    let homeworkQuery = "";
+    let ocrChain = Promise.resolve();
+    let ocrReady = null;
+    const ocrPending = new Set();
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error(src));
+        document.head.append(script);
+      });
+    }
+
+    function ensureOcr() {
+      if (!ocrReady) {
+        ocrReady = loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js").then(() =>
+          Tesseract.createWorker("chi_sim+eng"),
+        );
+      }
+      return ocrReady;
+    }
+
+    function shotText(item) {
+      if (seenText.get(item.id) === OCR_FAIL) return t("workOcrOff");
+      if (typeof item.text === "string") return item.text.trim() ? item.text : t("workBlank");
+      if (seenText.has(item.id)) return seenText.get(item.id).trim() ? seenText.get(item.id) : t("workBlank");
+      return t("workReading");
+    }
+
+    function openShot(item) {
+      document.getElementById("homework-view-img").src = `/homework/${item.id}`;
+      document.getElementById("homework-view-img").alt = t("workTitle");
+      document.getElementById("homework-view-text").textContent = shotText(item);
+      document.getElementById("homework-view").showModal();
+    }
+
+    async function copyShot(item) {
+      const text = shotText(item);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_err) {
+        const box = document.createElement("textarea");
+        box.value = text;
+        document.body.append(box);
+        box.select();
+        document.execCommand("copy");
+        box.remove();
+      }
+    }
+
+    function paintHomework() {
+      const query = homeworkQuery.trim().toLowerCase();
+      const shown = homeworkItems.filter((item) => !query || shotText(item).toLowerCase().includes(query));
+      document.getElementById("homework-count").textContent = fill(t("workCount"), shown.length);
+      document.getElementById("homework-empty").hidden = homeworkItems.length > 0;
+      const list = document.getElementById("homework-list");
+      list.replaceChildren();
+      for (const item of shown) {
+        const row = document.createElement("article");
+        row.className = "shot";
+        const img = document.createElement("img");
+        img.src = `/homework/${item.id}`;
+        img.alt = t("workTitle");
+        img.addEventListener("click", () => openShot(item));
+        const body = document.createElement("div");
+        const when = document.createElement("time");
+        when.dateTime = new Date(item.at * 1000).toISOString();
+        when.textContent = new Date(item.at * 1000).toLocaleString();
+        const text = document.createElement("pre");
+        text.dataset.ocr = item.id;
+        text.textContent = shotText(item);
+        const actions = document.createElement("div");
+        actions.className = "shot-actions";
+        const view = document.createElement("button");
+        view.type = "button";
+        view.textContent = t("workView");
+        view.addEventListener("click", () => openShot(item));
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = t("workCopy");
+        copy.addEventListener("click", () => copyShot(item));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = t("workDelete");
+        remove.addEventListener("click", () => {
+          fetch(`/homework/${item.id}`, { method: "DELETE" }).then(() => pollHomework());
+        });
+        actions.append(view, copy, remove);
+        body.append(when, text, actions);
+        row.append(img, body);
+        list.append(row);
+        if (item.text == null && !seenText.has(item.id) && !ocrPending.has(item.id)) recognizeLater(item.id);
+      }
+    }
+
+    function recognizeLater(id) {
+      if (ocrPending.has(id)) return;
+      ocrPending.add(id);
+      ocrChain = ocrChain.then(async () => {
+        try {
+          const item = homeworkItems.find((entry) => entry.id === id);
+          if (!item || item.text != null || seenText.has(id)) return;
+          const node = document.querySelector(`[data-ocr="${id}"]`);
+          if (node) node.textContent = t("workReading");
+          const worker = await ensureOcr();
+          const blob = await fetch(`/homework/${id}`, { cache: "no-store" }).then((response) => response.blob());
+          const result = await worker.recognize(blob);
+          const text = (result.data.text || "").replace(/[|]/g, "").trim();
+          await fetch(`/homework/${id}/text`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+          item.text = text;
+          seenText.set(id, text);
+        } catch (_err) {
+          seenText.set(id, OCR_FAIL);
+        } finally {
+          ocrPending.delete(id);
+        }
+        paintHomework();
+      });
+    }
+
+    async function pollHomework() {
+      let data = { items: [] };
+      try {
+        const response = await fetch("/homework", { cache: "no-store" });
+        if (response.ok) data = await response.json();
+      } catch (_err) {
+        return;
+      }
+      const items = data.items || [];
+      const key = items.map((item) => `${item.id}:${item.text == null ? "" : item.text}`).join("\n");
+      homeworkItems = items.map((item) => {
+        const kept = homeworkItems.find((entry) => entry.id === item.id);
+        if (item.text == null && kept && typeof kept.text === "string") return kept;
+        return item;
+      });
+      if (key === homeworkKey && document.getElementById("homework-list").childElementCount) return;
+      homeworkKey = key;
+      paintHomework();
+    }
+
+    applyLang();
+    pollLive();
+    pollHomework();
+    pollControls();
+    setInterval(pollLive, 500);
+    setInterval(pollControls, 400);
+    setInterval(pollHomework, 2000);
+  </script>
+</body>
+</html>

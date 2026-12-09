@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>坐姿与书写姿态</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #2457ff;
+      --ink: #12141a;
+      --muted: #5c6578;
+      --card: #ffffff;
+      --line: #e6eaf2;
+      --stroke: #d5dbe8;
+      --accent: #c8ff3d;
+      --accent-ink: #10204a;
+      --accent-hover: #d6ff72;
+      --ok: #0f7b0f;
+      --ok-bg: #dff6dd;
+      --near: #9d5d00;
+      --near-bg: #fff4ce;
+      --bad: #c42b1c;
+      --bad-bg: #fde7e9;
+      --unknown: #5d5d5d;
+      --unknown-bg: #f0f0f0;
+      --lime: #c8ff3d;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 56px 56px;
+      color: #fff;
+      font-size: 14px;
+    }
+    body > header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      height: 72px;
+      padding: 0 22px;
+      background: rgba(26, 63, 214, 0.92);
+    }
+    .wordmark, .nav a, .display, .kicker, button.primary {
+      font-family: "Arial Black", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    }
+    .wordmark {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      text-decoration: none;
+    }
+    .header-actions button.primary { height: 36px; padding: 0 16px; }
+    .nav { display: flex; gap: 8px; }
+    .nav a {
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nav a.on { background: var(--lime); color: var(--accent-ink); }
+    .header-actions { display: flex; gap: 8px; flex: none; align-items: center; margin-left: auto; }
+    #camera-device {
+      height: 36px;
+      max-width: 220px;
+      padding: 0 10px;
+      cursor: pointer;
+      border-radius: 999px;
+      background: #fff;
+    }
+    #lang {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    button, select, input.num {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 4px;
+    }
+    button { cursor: pointer; height: 28px; padding: 0 10px; }
+    button:hover { background: #f5f5f5; }
+    button.primary {
+      background: var(--lime);
+      color: var(--accent-ink);
+      border-color: var(--lime);
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.busy { background: var(--bad); border-color: var(--bad); color: #fff; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    main { flex: 1; min-height: 0; }
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(220px, 0.7fr) minmax(280px, 1.1fr);
+      gap: 28px;
+      align-items: center;
+      padding: 18px 28px 36px;
+    }
+    .kicker { margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; }
+    .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; width: 100%; }
+    .entries { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 32px; }
+    .display {
+      margin: 0;
+      min-width: 0;
+      font-size: clamp(64px, 9vw, 112px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+      font-weight: 800;
+    }
+    button.display {
+      height: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+    }
+    button.display:hover, button.display.on { background: transparent; color: var(--lime); }
+    .alarm {
+      width: 148px;
+      height: 148px;
+      flex: none;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+      filter: drop-shadow(0 12px 18px rgba(16, 32, 74, 0.28));
+      transition: transform 0.16s ease;
+    }
+    .alarm svg { display: block; width: 100%; height: 100%; }
+    .alarm:hover, .alarm:focus-visible { background: transparent; transform: translateY(-2px); }
+    .alarm.ringing { animation: shake 0.5s ease-in-out 3; }
+    #focus-toast {
+      margin: 10px 0 0;
+      padding: 8px 14px;
+      width: fit-content;
+      border-radius: 999px;
+      background: var(--lime);
+      color: #10204a;
+      font-size: 13.5px;
+      font-weight: 800;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    #focus-toast.on { opacity: 1; transform: none; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    dialog.focus {
+      width: min(620px, 94vw);
+      max-height: 86vh;
+      overflow: auto;
+      border: 0;
+      border-radius: 28px;
+      padding: 20px 20px 24px;
+      color: #fff;
+      background: #10204a;
+      box-shadow: 0 30px 70px rgba(6, 16, 48, 0.45);
+    }
+    dialog.focus::backdrop { background: rgba(9, 20, 60, 0.55); }
+    .focus-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .focus-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+    dialog.focus button.ghost {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+    }
+    .focus-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 10px; }
+    .focus-tabs .tab {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+      font-weight: 700;
+    }
+    .focus-tabs .tab.on { background: var(--lime); border-color: var(--lime); color: #10204a; }
+    .focus-run { margin: 4px 0 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #focus-note { min-height: 18px; margin: 2px 0 4px; color: var(--lime); font-size: 13px; font-weight: 700; }
+    .focus-run-buttons { margin-bottom: 8px; }
+    .pane { display: none; flex-direction: column; gap: 10px; padding-top: 4px; }
+    .pane.on { display: flex; }
+    .field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+    .field input[type="number"], .field input[type="time"], .field input[type="text"] {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .field input[type="number"] { width: 92px; }
+    .field input[type="time"] { width: 124px; }
+    .field input[type="text"] { flex: 1 1 120px; min-width: 110px; }
+    .row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    dialog.focus button.primary { height: 34px; padding: 0 16px; }
+    .focus-note { margin: 0; color: rgba(255, 255, 255, 0.72); font-size: 12.5px; line-height: 1.5; }
+    .focus-bank { margin: 0; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .list li.now { outline: 1px solid var(--lime); }
+    .list li b { font-variant-numeric: tabular-nums; }
+    .list li .grow { flex: 1; min-width: 0; }
+    .list li button {
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      background: transparent;
+      color: #fff;
+    }
+    .alarm .bells { transform-box: fill-box; transform-origin: center; animation: ring 2.6s ease-in-out infinite; }
+    @keyframes ring {
+      0%, 72%, 100% { transform: rotate(0deg); }
+      80% { transform: rotate(-7deg); }
+      88% { transform: rotate(7deg); }
+    }
+    body:not([data-mode]) .hero { grid-template-columns: 1fr; }
+    body:not([data-mode]) .arrow,
+    body:not([data-mode]) #stage,
+    body:not([data-mode]) #work,
+    body[data-mode="posture"] #work,
+    body[data-mode="work"] #stage { display: none; }
+    #work video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #10204a; }
+    #work-msg {
+      position: absolute;
+      z-index: 2;
+      inset: 0 0 72px;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: 24px;
+      color: #f4f7fb;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      pointer-events: none;
+    }
+    #shutter {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      bottom: 16px;
+      height: auto;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+    }
+    .arrow {
+      position: absolute;
+      width: 92px;
+      height: 72px;
+      color: var(--lime);
+      pointer-events: none;
+    }
+    .arrow-a { left: 34%; top: 18%; }
+    .arrow-b { right: 6%; bottom: 8%; transform: rotate(20deg); }
+    .stage {
+      position: relative;
+      min-height: 320px;
+      height: min(58vh, 560px);
+      background: #10204a;
+      border: 0;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(10, 24, 80, 0.28);
+    }
+    .frame { display: none; }
+    .frame.live { display: block; position: absolute; inset: 0; }
+    .frame video, .frame canvas { position: absolute; display: block; }
+    .frame video { transform: scaleX(-1); background: #1a1a1a; }
+    .frame canvas { touch-action: none; }
+    .stage.counting .frame { filter: brightness(0.55); }
+    #stage-msg, #stage-hint {
+      position: absolute;
+      z-index: 2;
+      margin: 0;
+      color: #f4f7fb;
+      text-align: center;
+      pointer-events: none;
+    }
+    #stage-msg {
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    #stage-msg.count {
+      font-size: min(22vh, 140px);
+      line-height: 1;
+    }
+    #stage-hint {
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      font-size: 13px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    @media (max-width: 1100px) {
+      body { height: auto; min-height: 100%; overflow: auto; }
+      .hero { grid-template-columns: 1fr; }
+      .arrow { display: none; }
+      .stage { height: min(62vh, 520px); }
+    }
+    @media (max-width: 720px) {
+      .alarm { width: 108px; height: 108px; }
+    }
+  </style>
+</head>
+<body data-mode="posture">
+    <header>
+    <span class="wordmark" id="title"></span>
+    <nav class="nav">
+      <a id="nav-app" class="on" href="/" data-i18n="appEnd"></a>
+      <a id="nav-monitor" href="/monitor" target="_blank" rel="noopener" data-i18n="monitorEnd"></a>
+    </nav>
+    <div class="header-actions">
+      <button id="lang" class="ghost" type="button"></button>
+      <select id="camera-device"></select>
+      <button id="camera" class="primary" type="button"></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="kicker" data-i18n="appEnd"></p>
+        <div class="title-row">
+          <div class="entries">
+            <button id="enter-posture" class="display on" type="button" aria-pressed="true"><span data-i18n="heroA"></span><br /><span data-i18n="heroB"></span></button>
+            <button id="enter-work" class="display" type="button" aria-pressed="false"><span data-i18n="workA"></span><br /><span data-i18n="workB"></span></button>
+          </div>
+          <button id="alarm-btn" class="alarm" type="button" aria-haspopup="dialog" aria-label="clock">
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+            <defs>
+              <radialGradient id="alarm-face" cx="36%" cy="30%" r="74%">
+                <stop offset="0" stop-color="#9b86ff"/>
+                <stop offset="0.55" stop-color="#6f55f2"/>
+                <stop offset="1" stop-color="#4b2fd6"/>
+              </radialGradient>
+              <linearGradient id="alarm-rim" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0" stop-color="#ffe9a3"/>
+                <stop offset="0.5" stop-color="#f6c945"/>
+                <stop offset="1" stop-color="#d99b12"/>
+              </linearGradient>
+              <linearGradient id="alarm-foot" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#5f45e0"/>
+                <stop offset="1" stop-color="#33209a"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="80" cy="150" rx="46" ry="7" fill="#2b1c86" opacity="0.45"/>
+            <path d="M52 136l-6 16 18-7z" fill="url(#alarm-foot)"/>
+            <path d="M108 136l6 16-18-7z" fill="url(#alarm-foot)"/>
+            <g class="bells">
+              <path d="M44 40c-4-11 3-21 14-21 7-8 19-7 23 2 11-4 21 4 21 15 0 12-11 19-23 16-5 6-16 7-21 0-8 1-13-5-14-12z" fill="url(#alarm-rim)"/>
+              <path d="M116 40c4-11-3-21-14-21-7-8-19-7-23 2-11-4-21 4-21 15 0 12 11 19 23 16 5 6 16 7 21 0 8 1 13-5 14-12z" fill="url(#alarm-rim)"/>
+              <ellipse cx="53" cy="30" rx="7" ry="4" fill="#fffbe0" opacity="0.7"/>
+              <ellipse cx="107" cy="30" rx="7" ry="4" fill="#fff3b8" opacity="0.5"/>
+              <path d="M70 18h20a5 5 0 0 1 0 10H70a5 5 0 0 1 0-10z" fill="url(#alarm-rim)"/>
+              <rect x="75" y="8" width="10" height="9" rx="4" fill="#fff2b0"/>
+              <circle cx="80" cy="6" r="4" fill="#f6c945"/>
+            </g>
+            <circle cx="80" cy="94" r="60" fill="#22136b"/>
+            <circle cx="80" cy="94" r="55" fill="url(#alarm-face)"/>
+            <circle cx="80" cy="94" r="50" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="1.4"/>
+            <g stroke="#fff" stroke-linecap="round" opacity="0.85">
+              <path d="M80 48v7" stroke-width="2.4"/>
+              <path d="M80 133v7" stroke-width="2.4"/>
+              <path d="M34 94h7" stroke-width="2.4"/>
+              <path d="M119 94h7" stroke-width="2.4"/>
+              <path d="M61 55l4 5M99 55l-4 5M61 133l4-5M99 133l-4-5" stroke-width="1.6" opacity="0.75"/>
+              <path d="M45 75l6 2M115 75l-6 2M45 113l6-2M115 113l-6-2" stroke-width="1.6" opacity="0.6"/>
+            </g>
+            <ellipse cx="57" cy="60" rx="19" ry="9" fill="#fff" opacity="0.2"/>
+            <ellipse cx="52" cy="54" rx="7" ry="3.4" fill="#fff" opacity="0.35"/>
+            <text id="alarm-meridiem" x="80" y="62" text-anchor="middle" fill="#e8e0ff" font-size="10.5" font-weight="800" letter-spacing="1.2" font-family="Microsoft YaHei, Segoe UI, sans-serif">下午</text>
+            <text id="alarm-time" x="80" y="84" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" font-family="Arial Black, Microsoft YaHei, sans-serif">12:20</text>
+            <path d="M18 112h10l2 5h-14z" fill="#8fc7ff" opacity="0.85"/>
+            <rect x="20" y="117" width="8" height="16" rx="3.4" fill="#a9d8ff"/>
+            <rect x="20" y="124" width="8" height="9" rx="3.4" fill="#7fbcf5"/>
+            <rect x="22.6" y="111" width="2.8" height="7" rx="1.2" fill="#eaf7ff"/>
+            <ellipse cx="21.6" cy="128" rx="1.6" ry="3.4" fill="#fff" opacity="0.6"/>
+            <path d="M132 112h10l2 5h-14z" fill="#ffb3dd" opacity="0.85"/>
+            <rect x="132" y="117" width="8" height="16" rx="3.4" fill="#ffc6e5"/>
+            <rect x="132" y="124" width="8" height="9" rx="3.4" fill="#ff9ad2"/>
+            <rect x="134.6" y="111" width="2.8" height="7" rx="1.2" fill="#fff0f8"/>
+            <ellipse cx="133.6" cy="128" rx="1.6" ry="3.4" fill="#fff" opacity="0.6"/>
+            <path d="M63 111c-4-10 1-18 9-18 9 0 14 8 10 18z" fill="#ffd76b"/>
+            <path d="M97 111c4-10-1-18-9-18-9 0-14 8-10 18z" fill="#ffd76b"/>
+            <path d="M66 108c-3-8 1-13 7-13 7 0 10 5 8 13z" fill="#ffb4c8"/>
+            <path d="M94 108c3-8-1-13-7-13-7 0-10 5-8 13z" fill="#ffb4c8"/>
+            <ellipse cx="80" cy="121" rx="16" ry="13.5" fill="#ffe8ab"/>
+            <path d="M71 111q9 4 18-1" fill="none" stroke="#e0a72c" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M69 117q3.4 1.8 6.4 0M84.6 117q3.4 1.8 6.4 0" fill="none" stroke="#e0a72c" stroke-width="1.1" stroke-linecap="round"/>
+            <ellipse cx="73.4" cy="122" rx="3" ry="3.6" fill="#2c2444"/>
+            <ellipse cx="87" cy="122" rx="3" ry="3.6" fill="#2c2444"/>
+            <circle cx="74.5" cy="120.6" r="1.05" fill="#fff"/>
+            <circle cx="88.1" cy="120.6" r="1.05" fill="#fff"/>
+            <ellipse cx="66" cy="126" rx="2.8" ry="1.5" fill="#ffaeb6"/>
+            <ellipse cx="94" cy="126" rx="2.8" ry="1.5" fill="#ffaeb6"/>
+            <path d="M80 125.6l-1.5 2h3z" fill="#ff8fa3"/>
+            <path d="M80 128.4v1.8M80 130.2q-2.9 2.8-4.6 1M80 130.2q2.9 2.8 4.6 1" fill="none" stroke="#2c2444" stroke-width="1" stroke-linecap="round"/>
+            <path d="M63 122h-9M64.5 126h-8M97 122h9M95.5 126h8" stroke="#fff8dc" stroke-width="1" stroke-linecap="round"/>
+            <path d="M80 135q-9-1-9 5 0 4 9 4 9 0 9-4 0-6-9-5z" fill="#fff"/>
+            <path d="M80 135v9" stroke="#dde4f2" stroke-width="1"/>
+            <path d="M74 138h4M74 141h4M83 138h4M83 141h3" stroke="#c6d1e6" stroke-width="0.9" stroke-linecap="round"/>
+            <path d="M71 139c3-1 6-1 9 0M80 139c3-1 6-1 9 0" fill="none" stroke="#c6d1e6" stroke-width="0.9"/>
+            </svg>
+          </button>
+        </div>
+        <p id="focus-toast" role="status"></p>
+      </div>
+      <svg class="arrow arrow-a" viewBox="0 0 92 72" fill="none" aria-hidden="true">
+        <path d="M8 58C28 58 30 18 70 22" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        <path d="M58 8l18 16-22 8" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    <section class="stage" id="stage">
+      <div class="frame" id="frame">
+        <video id="live" playsinline autoplay muted></video>
+        <canvas id="view"></canvas>
+      </div>
+      <p id="stage-msg"></p>
+      <p id="stage-hint" hidden data-i18n="dragHint"></p>
+    </section>
+    <section class="stage" id="work">
+      <video id="work-video" playsinline autoplay muted></video>
+      <p id="work-msg"></p>
+      <button id="shutter" class="primary" type="button" data-i18n="workShoot"></button>
+    </section>
+    </section>
+  </main>
+  <dialog id="focus" class="focus">
+    <div class="focus-head">
+      <h2 data-i18n="focusTitle"></h2>
+      <button id="focus-close" class="ghost" type="button" data-i18n="focusClose"></button>
+    </div>
+    <div class="focus-tabs">
+      <button class="tab on" type="button" data-pane="pomodoro" data-i18n="focusPomodoro"></button>
+      <button class="tab" type="button" data-pane="timer" data-i18n="focusTimer"></button>
+      <button class="tab" type="button" data-pane="alarm" data-i18n="focusAlarm"></button>
+      <button class="tab" type="button" data-pane="reward" data-i18n="focusReward"></button>
+      <button class="tab" type="button" data-pane="schedule" data-i18n="focusSchedule"></button>
+    </div>
+    <p id="focus-run" class="focus-run"></p>
+    <p id="focus-note"></p>
+    <div class="row-buttons focus-run-buttons">
+      <button id="focus-stop" class="ghost" type="button" data-i18n="focusStop"></button>
+    </div>
+    <section class="pane on" data-pane="pomodoro">
+      <p class="focus-note" data-i18n="focusPomodoroNote"></p>
+      <label class="field"><span data-i18n="focusStudy"></span><input id="pomo-study" type="number" min="1" max="180" step="1" value="25" /><span data-i18n="focusMinutes"></span></label>
+      <label class="field"><span data-i18n="focusBreak"></span><input id="pomo-break" type="number" min="1" max="60" step="1" value="5" /><span data-i18n="focusMinutes"></span></label>
+      <div class="row-buttons">
+        <button id="pomo-start" class="primary" type="button" data-i18n="focusStart"></button>
+        <button id="pomo-give" type="button" data-i18n="focusRewardGive"></button>
+      </div>
+      <p class="focus-note" data-i18n="focusRewardNote"></p>
+    </section>
+    <section class="pane" data-pane="timer">
+      <label class="field"><span data-i18n="focusCountdown"></span><input id="timer-min" type="number" min="1" max="600" step="1" value="15" /><span data-i18n="focusMinutes"></span></label>
+      <div class="row-buttons"><button id="timer-start" class="primary" type="button" data-i18n="focusStart"></button></div>
+    </section>
+    <section class="pane" data-pane="alarm">
+      <label class="field"><span data-i18n="focusAlarmAt"></span><input id="alarm-at" type="time" step="60" /></label>
+      <label class="field"><span data-i18n="focusAlarmLabel"></span><input id="alarm-label" type="text" maxlength="30" /></label>
+      <div class="row-buttons"><button id="alarm-add" class="primary" type="button" data-i18n="focusAlarmAdd"></button></div>
+      <ul id="alarm-list" class="list"></ul>
+    </section>
+    <section class="pane" data-pane="reward">
+      <p class="focus-note" data-i18n="focusRewardBank"></p>
+      <p id="reward-bank" class="focus-bank"></p>
+      <div class="row-buttons">
+        <button id="reward-use" type="button" data-i18n="focusRewardUse"></button>
+        <button id="reward-reset" type="button" data-i18n="focusRewardReset"></button>
+      </div>
+      <p class="focus-note" data-i18n="focusRewardNote"></p>
+    </section>
+    <section class="pane" data-pane="schedule">
+      <p class="focus-note" data-i18n="focusScheduleNote"></p>
+      <label class="field"><span data-i18n="focusScheduleAt"></span><input id="schedule-at" type="time" step="60" /></label>
+      <label class="field"><span data-i18n="focusScheduleWhat"></span><input id="schedule-what" type="text" maxlength="30" /></label>
+      <div class="row-buttons"><button id="schedule-add" class="primary" type="button" data-i18n="focusScheduleAdd"></button></div>
+      <ul id="schedule-list" class="list"></ul>
+    </section>
+  </dialog>
+  <script src="/score.js"></script>
+  <script>
+    const TEXT = {
+      zh: {
+        title: "坐姿与书写姿态",
+        brand: "坐姿",
+        heroA: "坐姿",
+        heroB: "书写",
+        workA: "作业",
+        workB: "上传",
+        workShoot: "拍摄并上传",
+        workNeedCamera: "请先打开摄像头，再拍摄作业。",
+        workReady: "对准作业后拍摄，图片会传到监控端。",
+        workSending: "正在上传…",
+        workSent: "已上传，监控端可以查看。",
+        workFail: "上传没有成功。",
+        appEnd: "应用端",
+        monitorEnd: "监控端",
+        lang: "English",
+        cameraOn: "打开摄像头",
+        cameraOff: "关闭摄像头",
+        cameraPick: "摄像头",
+        cameraDefault: "默认摄像头",
+        cameraN: "摄像头 {n}",
+        sit: "坐姿",
+        pen: "书写手臂",
+        hand: "书写手",
+        auto: "自动",
+        left: "左手",
+        right: "右手",
+        kindStd: "标准",
+        kindTol: "宽容",
+        kindSetup: "设置",
+        partSit: "坐姿",
+        partArm: "书写手臂",
+        partDetect: "识别",
+        noteSitStd: "低头越大脸越低；头左右以画面右为正。鼻到胸口是鼻子高出胸口多少，变小就是驼背。",
+        noteSitTol: "这是 1 倍时的单项宽容，还会再乘总宽容。鼻到胸口只在比标准更低时算偏离。",
+        noteArmStd: "相对书写肩，沿肩线量，右和下为正，单位是肩宽。",
+        noteArmTol: "四个方向分开限制。向上为 0 时，一抬高即超出。比 0.04 个肩宽或 6° 更小的晃动不算偏离。单帧丢点先保持这只手。腕比标准更靠身体中线时，整条手臂仍算通过。",
+        noteDetect: "置信度越低越容易采到点，也越容易抖。",
+        shoulderTarget: "肩线 °",
+        torsoTarget: "躯干 °",
+        headTarget: "头左右",
+        headDropTarget: "低头",
+        chestTarget: "鼻到胸口",
+        shoulderTol: "肩线 °",
+        torsoTol: "躯干 °",
+        headTol: "头左右",
+        headDropTol: "低头",
+        chestTol: "鼻到胸口",
+        elbowTarget: "肘角 °",
+        forearmTarget: "前臂 °",
+        wristTargetX: "腕左右",
+        wristTargetY: "腕上下",
+        elbowTol: "肘角 °",
+        forearmTol: "前臂 °",
+        wristUp: "向上",
+        wristDown: "向下",
+        wristLeft: "向左",
+        wristRight: "向右",
+        kpt_conf: "置信度",
+        modeNorm: "记录规范",
+        normCancel: "取消记录",
+        resetDefaults: "恢复默认",
+        noticeIdle: "标准是正确姿势。总宽容把每一项宽容一起放大或缩小。记录规范只改标准。",
+        tolScale: "总宽容",
+        buffer: "缓冲 秒",
+        noteGlobals: "缓冲这几秒里出现过通过或接近，结论就算通过。一直偏离到缓冲结束才算偏离。",
+        normCount: "请保持要记录的姿势，倒数结束后开始采样。",
+        normRecord: "正在记录这一秒里的姿势。",
+        normOverlay: "记录中",
+        normMark: "已记录",
+        normDone: "已用 {n} 帧姿势更新标准",
+        normSitOnly: "已更新坐姿标准。这一秒没有稳定的书写手臂。",
+        normEmpty: "没有采到可靠姿势，标准未改。",
+        normNeedCamera: "请先打开摄像头。",
+        resetDone: "已恢复默认标准和宽容度。",
+        legendOk: "通过",
+        legendNear: "接近",
+        legendBad: "偏离",
+        drag: "画面调整",
+        dragHint: "拖动空心圆，修改肩线、躯干、头左右、低头和腕的标准",
+        penNote: "只判断肩、肘、腕，不判断手指怎么握笔。",
+        guides: "引导线",
+        nodes: "节点",
+        nose: "鼻",
+        lShoulder: "左肩",
+        rShoulder: "右肩",
+        lElbow: "左肘",
+        rElbow: "右肘",
+        lWrist: "左腕",
+        rWrist: "右腕",
+        lHip: "左髋",
+        rHip: "右髋",
+        standard: "标准",
+        shoulderVal: "肩线",
+        torsoVal: "躯干",
+        headVal: "头左右",
+        headDrop: "低头",
+        chestVal: "鼻到胸口",
+        elbowVal: "肘角",
+        forearmVal: "前臂",
+        wristX: "腕左右",
+        wristY: "腕上下",
+        sit_ok: "通过",
+        sit_near: "接近",
+        sit_bad: "偏离",
+        sit_unknown: "无法判断",
+        pen_ok: "通过",
+        pen_near: "接近",
+        pen_bad: "偏离",
+        pen_unknown: "无法判断",
+        idle: "打开摄像头后开始实时判断",
+        starting: "正在请求摄像头…",
+        denied: "没有摄像头权限，或这台机器没有可用摄像头。",
+        waiting: "正在识别…",
+        warming: "服务正在加载模型，请稍候…",
+        noPerson: "未检测到人",
+        offline: "连不上推理服务",
+        focusTitle: "专注与课表",
+        focusClose: "关闭", focusPomodoro: "番茄钟", focusTimer: "倒计时",
+        focusAlarm: "闹钟", focusReward: "奖励时间", focusSchedule: "课表",
+        focusStart: "开始", focusStop: "停止", focusMinutes: "分钟",
+        focusStudy: "学习", focusBreak: "休息",
+        focusCountdown: "倒计时",
+        focusAlarmAt: "时间", focusAlarmLabel: "名称", focusAlarmAdd: "加一个闹钟",
+        focusPomodoroNote: "学一段，休息一段。休息结束后自动进入下一段学习。",
+        focusRewardGive: "休息提前结束，转成奖励时间",
+        focusRewardNote: "每完成一段学习存 25 分钟奖励。奖励时间不扣学习时长，可以拿来先玩。",
+        focusRewardBank: "存下的奖励", focusRewardUse: "用掉 25 分钟", focusRewardReset: "清零",
+        focusScheduleAt: "时间", focusScheduleWhat: "做什么", focusScheduleAdd: "加进课表",
+        focusScheduleNote: "课表从早到晚排，到了时间会提醒，并显示在钟面上。",
+        focusIdle: "还没有开始计时。",
+        focusRunning: "剩余 {t}",
+        focusStudyRun: "学习 · 剩余 {t}",
+        focusBreakRun: "休息 · 剩余 {t}",
+        focusRewardRun: "奖励 · 剩余 {t}",
+        focusPomoDone: "这一段结束，休息一下。",
+        focusBreakDone: "休息结束，继续学习。",
+        focusStopped: "已停止。",
+        focusAlarmSaved: "闹钟已加：{t}",
+        focusAlarmFired: "闹钟：{name}",
+        focusAlarmBlank: "填一个时间再加。",
+        focusScheduleSaved: "课表已加：{t} {name}",
+        focusScheduleNow: "课表时间到：{t} {name}",
+        focusScheduleBlank: "填时间和要做的事再加。",
+        focusRewardEarned: "奖励 +25 分钟。",
+        focusRewardUsed: "用掉 25 分钟奖励。",
+        focusRewardEmpty: "还没有可用的奖励。",
+        focusRewardCleared: "奖励已清零。",
+        focusNextUp: "下一节 {t} {name}",
+        alarmName: "闹钟",
+        focusRemove: "删除",
+      },
+      en: {
+        title: "Sitting and writing posture",
+        brand: "Posture",
+        heroA: "Sitting",
+        heroB: "Writing",
+        workA: "Homework",
+        workB: "Upload",
+        workShoot: "Capture and upload",
+        workNeedCamera: "Open the camera, then photograph the homework.",
+        workReady: "Frame the page, then send it to the monitor.",
+        workSending: "Uploading…",
+        workSent: "Uploaded. Open the monitor to read it.",
+        workFail: "The upload did not succeed.",
+        appEnd: "App",
+        monitorEnd: "Monitor",
+        lang: "中文",
+        cameraOn: "Start camera",
+        cameraOff: "Stop camera",
+        cameraPick: "Camera",
+        cameraDefault: "Default",
+        cameraN: "Camera {n}",
+        sit: "Sitting",
+        pen: "Writing arm",
+        hand: "Hand",
+        auto: "Auto",
+        left: "Left",
+        right: "Right",
+        kindStd: "Standard",
+        kindTol: "Range",
+        kindSetup: "Setup",
+        partSit: "Sitting",
+        partArm: "Writing arm",
+        partDetect: "Detection",
+        noteSitStd: "A larger chin value means the face is lower. Rightward is positive. Nose–chest is how far the nose sits above the chest; smaller is a hunch.",
+        noteSitTol: "Each range is at 1×, then multiplied by all ranges. Nose–chest fails only when lower than the standard.",
+        noteArmStd: "From the writing shoulder, along the shoulder line; right and down are positive.",
+        noteArmTol: "Up of 0 fails as soon as the wrist rises. Jitter under 0.04 shoulder-widths or 6° does not count, and one missing frame keeps the same hand. A wrist closer to the midline than the saved standard still passes.",
+        noteDetect: "Lower confidence tracks more points and more jitter.",
+        shoulderTarget: "Shoulder °",
+        torsoTarget: "Torso °",
+        headTarget: "Head side",
+        headDropTarget: "Chin down",
+        chestTarget: "Nose–chest",
+        shoulderTol: "Shoulder °",
+        torsoTol: "Torso °",
+        headTol: "Head side",
+        headDropTol: "Chin down",
+        chestTol: "Nose–chest",
+        elbowTarget: "Elbow °",
+        forearmTarget: "Forearm °",
+        wristTargetX: "Wrist side",
+        wristTargetY: "Wrist high",
+        elbowTol: "Elbow °",
+        forearmTol: "Forearm °",
+        wristUp: "Up",
+        wristDown: "Down",
+        wristLeft: "Left",
+        wristRight: "Right",
+        kpt_conf: "Confidence",
+        modeNorm: "Record standard",
+        normCancel: "Cancel",
+        resetDefaults: "Restore defaults",
+        noticeIdle: "Standards are the correct pose. All ranges scales every tolerance together. Recording changes standards only.",
+        tolScale: "All ranges",
+        buffer: "Grace s",
+        noteGlobals: "Pass or close inside the grace time counts as pass. Off counts only after the grace ends.",
+        normCount: "Hold the pose you want to save. Sampling starts when the count ends.",
+        normRecord: "Recording this second of posture.",
+        normOverlay: "Recording",
+        normMark: "Saved",
+        normDone: "Standard updated from {n} frames",
+        normSitOnly: "Sitting standard updated. No stable writing arm in that second.",
+        normEmpty: "No reliable pose was captured. The standard was left unchanged.",
+        normNeedCamera: "Start the camera first.",
+        resetDone: "Standards and ranges restored to defaults.",
+        legendOk: "Pass",
+        legendNear: "Close",
+        legendBad: "Off",
+        drag: "Pose adjust",
+        dragHint: "Drag the hollow circles to set the shoulder, torso, head side, chin, and wrist",
+        penNote: "Scores shoulder, elbow, and wrist. Fingers are not scored.",
+        guides: "Guides",
+        nodes: "Nodes",
+        nose: "Nose",
+        lShoulder: "L shoulder",
+        rShoulder: "R shoulder",
+        lElbow: "L elbow",
+        rElbow: "R elbow",
+        lWrist: "L wrist",
+        rWrist: "R wrist",
+        lHip: "L hip",
+        rHip: "R hip",
+        standard: "Standard",
+        shoulderVal: "Shoulder",
+        torsoVal: "Torso",
+        headVal: "Head side",
+        headDrop: "Chin",
+        chestVal: "Nose–chest",
+        elbowVal: "Elbow",
+        forearmVal: "Forearm",
+        wristX: "Wrist side",
+        wristY: "Wrist high",
+        sit_ok: "Pass",
+        sit_near: "Close",
+        sit_bad: "Off",
+        sit_unknown: "Cannot judge",
+        pen_ok: "Pass",
+        pen_near: "Close",
+        pen_bad: "Off",
+        pen_unknown: "Cannot judge",
+        idle: "Start the camera for a live check",
+        starting: "Requesting the camera…",
+        denied: "Camera permission was denied, or no camera is available.",
+        waiting: "Scoring…",
+        warming: "The server is loading the model…",
+        noPerson: "No person detected",
+        offline: "Inference server is unreachable",
+        focusTitle: "Focus and timetable",
+        focusClose: "Close", focusPomodoro: "Pomodoro", focusTimer: "Timer",
+        focusAlarm: "Alarm", focusReward: "Reward time", focusSchedule: "Timetable",
+        focusStart: "Start", focusStop: "Stop", focusMinutes: "min",
+        focusStudy: "Study", focusBreak: "Break",
+        focusCountdown: "Count down",
+        focusAlarmAt: "Time", focusAlarmLabel: "Name", focusAlarmAdd: "Add alarm",
+        focusPomodoroNote: "Study one block, then rest. The next study block starts when the break ends.",
+        focusRewardGive: "End the break early and bank it as reward time",
+        focusRewardNote: "Each finished study block banks 25 minutes of reward time. Reward time is extra, not taken from study.",
+        focusRewardBank: "Banked reward", focusRewardUse: "Spend 25 min", focusRewardReset: "Reset",
+        focusScheduleAt: "Time", focusScheduleWhat: "What", focusScheduleAdd: "Add to timetable",
+        focusScheduleNote: "The timetable runs morning to night. Each entry rings and shows on the clock face.",
+        focusIdle: "Nothing is running.",
+        focusRunning: "{t} left",
+        focusStudyRun: "Study · {t} left",
+        focusBreakRun: "Break · {t} left",
+        focusRewardRun: "Reward · {t} left",
+        focusPomoDone: "That block is done. Take a break.",
+        focusBreakDone: "Break over. Back to studying.",
+        focusStopped: "Stopped.",
+        focusAlarmSaved: "Alarm added for {t}",
+        focusAlarmFired: "Alarm: {name}",
+        focusAlarmBlank: "Pick a time first.",
+        focusScheduleSaved: "Timetable: {t} {name}",
+        focusScheduleNow: "Timetable now: {t} {name}",
+        focusScheduleBlank: "Add a time and what to do.",
+        focusRewardEarned: "Reward +25 min.",
+        focusRewardUsed: "Spent 25 minutes of reward.",
+        focusRewardEmpty: "No reward time banked yet.",
+        focusRewardCleared: "Reward time cleared.",
+        focusNextUp: "Next {t} {name}",
+        alarmName: "Alarm",
+        focusRemove: "Remove",
+      },
+    };
+
+    const SKELETON = [
+      [15, 13], [13, 11], [16, 14], [14, 12], [11, 12],
+      [5, 11], [6, 12], [5, 6], [5, 7], [6, 8], [7, 9], [8, 10],
+      [1, 2], [0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6],
+    ];
+    const NODES = [
+      [0, "nose"], [5, "lShoulder"], [6, "rShoulder"], [7, "lElbow"], [8, "rElbow"],
+      [9, "lWrist"], [10, "rWrist"], [11, "lHip"], [12, "rHip"],
+    ];
+    const FIELDS = [
+      "kpt_conf",
+      "shoulder_target_deg", "torso_target_deg", "head_target_x", "head_target_drop", "chest_gap",
+      "shoulder_max_deg", "torso_max_deg", "head_max_ratio", "head_drop_tol", "chest_gap_tol",
+      "elbow_target_deg", "forearm_target_deg", "wrist_target_x", "wrist_target_y",
+      "elbow_tol_deg", "forearm_tol_deg",
+      "wrist_up", "wrist_down", "wrist_left", "wrist_right",
+      "tol_scale", "buffer_s",
+    ];
+    const TOL_FIELDS = [
+      "shoulder_max_deg", "torso_max_deg", "head_max_ratio", "head_drop_tol", "chest_gap_tol",
+      "elbow_tol_deg", "forearm_tol_deg",
+      "wrist_up", "wrist_down", "wrist_left", "wrist_right",
+    ];
+    const SIT_KEYS = ["shoulder_target_deg", "torso_target_deg", "head_target_x", "head_target_drop", "chest_gap"];
+    const ARM_KEYS = ["elbow_target_deg", "forearm_target_deg", "wrist_target_x", "wrist_target_y"];
+    const LIMITS = {
+      kpt_conf: { min: 0.05, max: 0.95, step: 0.05, value: "0.50" },
+      shoulder_target_deg: { min: -80, max: 80, step: 1, value: "0" },
+      torso_target_deg: { min: -80, max: 80, step: 1, value: "0" },
+      head_target_x: { min: -1, max: 1, step: 0.01, value: "0.00" },
+      head_target_drop: { min: -0.2, max: 2, step: 0.01, value: "0.70" },
+      chest_gap: { min: 0.2, max: 1.8, step: 0.01, value: "0.90" },
+      shoulder_max_deg: { min: 1, max: 45, step: 1, value: "12" },
+      torso_max_deg: { min: 1, max: 45, step: 1, value: "15" },
+      head_max_ratio: { min: 0.05, max: 1, step: 0.01, value: "0.35" },
+      head_drop_tol: { min: 0.02, max: 1, step: 0.01, value: "0.35" },
+      chest_gap_tol: { min: 0.02, max: 0.6, step: 0.01, value: "0.12" },
+      elbow_target_deg: { min: 0, max: 180, step: 1, value: "105" },
+      forearm_target_deg: { min: -180, max: 180, step: 1, value: "0" },
+      wrist_target_x: { min: -2, max: 2.5, step: 0.01, value: "0.00" },
+      wrist_target_y: { min: -2, max: 2.5, step: 0.01, value: "0.00" },
+      elbow_tol_deg: { min: 1, max: 90, step: 1, value: "35" },
+      forearm_tol_deg: { min: 1, max: 90, step: 1, value: "25" },
+      wrist_up: { min: 0, max: 2.5, step: 0.01, value: "0.00" },
+      wrist_down: { min: 0, max: 2.5, step: 0.01, value: "1.50" },
+      wrist_left: { min: 0, max: 2.5, step: 0.01, value: "1.00" },
+      wrist_right: { min: 0, max: 2.5, step: 0.01, value: "1.00" },
+      tol_scale: { min: 0.5, max: 2, step: 0.05, value: "1.00" },
+      buffer_s: { min: 0, max: 30, step: 1, value: "5" },
+    };
+    const settings = { hand: "auto", show_guides: true, show_nodes: true, drag_edit: false };
+    for (const name of FIELDS) settings[name] = LIMITS[name].value;
+
+    const REMOTE = !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+    let maxInferW = 640;
+    let jpegQuality = 0.85;
+    const canvas = document.getElementById("view");
+    const ctx = canvas.getContext("2d");
+    const video = document.getElementById("live");
+    const frame = document.getElementById("frame");
+    const grabber = document.createElement("canvas");
+    const grabCtx = grabber.getContext("2d");
+    const stageMsg = document.getElementById("stage-msg");
+    const cameraBtn = document.getElementById("camera");
+    const cameraSelect = document.getElementById("camera-device");
+    const CAMERA_KEY = "posture-camera";
+    let lang = localStorage.getItem("posture-lang") || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+    let inferMode = "client";
+    let poseLandmarker = null;
+    let poseLoading = null;
+    let clientTrack = null;
+    let stream = null;
+    let pageMode = "posture";
+    let running = false;
+    let cameraSession = 0;
+    let fillingCameras = false;
+    let camerasKnown = false;
+    let revealing = null;
+    let normPhase = null;
+    let normTimer = null;
+    let normSamples = [];
+    let normRecordStart = 0;
+    let normRecordEnd = 0;
+    let normInflight = false;
+    let countLeft = 0;
+    let notice = { key: "noticeIdle", n: 0 };
+    let inferBusy = false;
+    let stageHold = 0;
+    let dragId = null;
+    let prevHand = "";
+    let dashOffset = 0;
+    let lastPayload = null;
+    let liveView = { sitStatus: "unknown", penStatus: "unknown" };
+    let tolBase = {};
+    let appliedRev = 0;
+    let appliedCommand = 0;
+    let syncing = false;
+    let postedRecording = null;
+    let livePulse = null;
+    const grace = { sit: null, pen: null };
+
+    function t(key) {
+      return TEXT[lang][key];
+    }
+
+    function fill(text, n) {
+      return n ? text.split("{n}").join(String(n)) : text;
+    }
+
+    function setNotice(key, n = 0) {
+      notice = { key, n };
+      fetch("/controls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notice: { key, n } }),
+      }).catch(() => {});
+    }
+
+    function editingPose() {
+      return settings.drag_edit && !normPhase;
+    }
+
+    function syncChrome() {
+      const recording = normPhase === "count" || normPhase === "record" || normPhase === "closing";
+      document.getElementById("stage").classList.toggle("counting", recording);
+      canvas.style.cursor = dragId ? "grabbing" : editingPose() ? "grab" : "default";
+      document.getElementById("stage-hint").hidden = !editingPose();
+      if (recording === postedRecording) return;
+      postedRecording = recording;
+      fetch("/controls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recording }),
+      }).catch(() => {});
+    }
+
+    function paintClock() {
+      const now = new Date();
+      const hour = now.getHours();
+      const clock = document.getElementById("alarm-btn");
+      const time = document.getElementById("alarm-time");
+      const meridiem = document.getElementById("alarm-meridiem");
+      if (!time || !meridiem) return;
+      const run = focus.run;
+      if (run) {
+        time.textContent = clockSpan(Math.max(0, Math.ceil((run.end - Date.now()) / 1000)));
+        meridiem.textContent = t(run.kind === "break" ? "focusBreak" : run.kind === "reward" ? "focusReward" : "focusStudy");
+      } else {
+        time.textContent = `${String(hour % 12 || 12)}:${String(now.getMinutes()).padStart(2, "0")}`;
+        meridiem.textContent = lang === "zh" ? (hour < 12 ? "上午" : "下午") : hour < 12 ? "AM" : "PM";
+      }
+      if (clock) clock.setAttribute("aria-label", `${meridiem.textContent} ${time.textContent}`);
+    }
+
+    const FOCUS_KEY = "posture-focus-v1";
+    const focus = { run: null, reward: 0, alarms: [], schedule: [] };
+
+    function clockSpan(total) {
+      const secs = Math.max(0, Math.round(total));
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      const s = secs % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function saveFocus() {
+      try {
+        localStorage.setItem(FOCUS_KEY, JSON.stringify(focus));
+      } catch (_err) {
+        /* A private window may refuse storage; the session still works. */
+      }
+    }
+
+    function restoreFocus() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FOCUS_KEY) || "{}");
+        focus.run = saved.run && saved.run.end > Date.now() ? saved.run : null;
+        focus.reward = Number(saved.reward) || 0;
+        focus.alarms = Array.isArray(saved.alarms) ? saved.alarms : [];
+        focus.schedule = Array.isArray(saved.schedule) ? saved.schedule : [];
+      } catch (_err) {
+        focus.alarms = [];
+        focus.schedule = [];
+      }
+    }
+
+    let toastTimer = null;
+    function focusToast(text) {
+      const node = document.getElementById("focus-toast");
+      if (!node || !text) return;
+      node.textContent = text;
+      node.classList.add("on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => node.classList.remove("on"), 3200);
+    }
+
+    function focusNote(key, meta) {
+      const node = document.getElementById("focus-note");
+      if (!node) return;
+      let text = t(key) || "";
+      if (meta && meta.t != null) text = text.split("{t}").join(meta.t);
+      if (meta && meta.name != null) text = text.split("{name}").join(meta.name);
+      node.textContent = text;
+      return text;
+    }
+
+    function closeFocus() {
+      const dialog = document.getElementById("focus");
+      if (dialog && dialog.open) dialog.close();
+    }
+
+    function finishAndClose(key, meta) {
+      focusToast(focusNote(key, meta));
+      closeFocus();
+    }
+
+    function startRun(kind, seconds, name) {
+      focus.run = { kind, end: Date.now() + seconds * 1000, name: name || "" };
+      saveFocus();
+      paintFocus();
+      paintClock();
+    }
+
+    function stopRun(noteKey) {
+      focus.run = null;
+      saveFocus();
+      paintFocus();
+      paintClock();
+      if (noteKey) focusNote(noteKey);
+    }
+
+    function finishRun() {
+      const run = focus.run;
+      if (!run) return;
+      if (run.kind === "study") {
+        focus.reward += 25;
+        const rest = Math.max(1, Number(document.getElementById("pomo-break").value) || 5);
+        startRun("break", rest * 60, "");
+        finishAndClose("focusPomoDone");
+      } else if (run.kind === "break") {
+        const study = Math.max(1, Number(document.getElementById("pomo-study").value) || 25);
+        startRun("study", study * 60, "");
+        finishAndClose("focusRewardEarned");
+      } else {
+        stopRun();
+        finishAndClose(run.kind === "reward" ? "focusRewardUsed" : "focusStopped");
+      }
+      saveFocus();
+    }
+
+    function focusList(nodeId, items, kind) {
+      const list = document.getElementById(nodeId);
+      if (!list) return;
+      list.replaceChildren();
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      const sorted = [...items].sort((a, b) => a.at.localeCompare(b.at));
+      for (const item of sorted) {
+        const row = document.createElement("li");
+        const at = document.createElement("b");
+        at.textContent = item.at;
+        const name = document.createElement("span");
+        name.className = "grow";
+        name.textContent = item.name || t(kind === "alarm" ? "alarmName" : "focusScheduleWhat");
+        if (kind === "schedule") {
+          const minutes = Number(item.at.slice(0, 2)) * 60 + Number(item.at.slice(3, 5));
+          row.classList.toggle("now", minutes === nowMin);
+        }
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = t("focusRemove");
+        remove.addEventListener("click", () => {
+          focus[kind === "alarm" ? "alarms" : "schedule"] = items.filter((entry) => entry.id !== item.id);
+          saveFocus();
+          paintFocus();
+        });
+        row.append(at, name, remove);
+        list.append(row);
+      }
+    }
+
+    function paintFocus() {
+      const run = focus.run;
+      const note = document.getElementById("focus-run");
+      if (!note) return;
+      if (!run) {
+        note.textContent = t("focusIdle");
+      } else {
+        const left = clockSpan(Math.max(0, (run.end - Date.now()) / 1000));
+        const key = run.kind === "break" ? "focusBreakRun" : run.kind === "reward" ? "focusRewardRun" : "focusStudyRun";
+        note.textContent = t(key).split("{t}").join(left);
+      }
+      document.getElementById("focus-stop").disabled = !run;
+      document.getElementById("reward-bank").textContent = `${Math.round(focus.reward)} ${t("focusMinutes")}`;
+      focusList("alarm-list", focus.alarms, "alarm");
+      focusList("schedule-list", focus.schedule, "schedule");
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const next = [...focus.schedule]
+        .map((item) => ({ ...item, minutes: Number(item.at.slice(0, 2)) * 60 + Number(item.at.slice(3, 5)) }))
+        .sort((a, b) => a.minutes - b.minutes)
+        .find((item) => item.minutes >= nowMin);
+      if (next && !run) focusNote("focusNextUp", { t: next.at, name: next.name });
+    }
+
+    function chime() {
+      const clock = document.getElementById("alarm-btn");
+      if (clock) {
+        clock.classList.remove("ringing");
+        void clock.offsetWidth;
+        clock.classList.add("ringing");
+      }
+      try {
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        const gain = audio.createGain();
+        gain.gain.value = 0.12;
+        gain.connect(audio.destination);
+        for (let i = 0; i < 3; i += 1) {
+          const osc = audio.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          osc.connect(gain);
+          osc.start(audio.currentTime + i * 0.28);
+          osc.stop(audio.currentTime + i * 0.28 + 0.16);
+        }
+        setTimeout(() => audio.close().catch(() => {}), 1600);
+      } catch (_err) {
+        /* A silent browser is still a visible ring. */
+      }
+      if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
+    }
+
+    let alarmStamp = "";
+    function tickFocus() {
+      const now = new Date();
+      const stamp = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}T${now.getHours()}:${now.getMinutes()}`;
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      if (focus.run && Date.now() >= focus.run.end) {
+        finishRun();
+        chime();
+      }
+      if (stamp !== alarmStamp) {
+        alarmStamp = stamp;
+        let rang = false;
+        for (const alarm of focus.alarms) {
+          if (alarm.at !== hhmm || alarm.last === stamp) continue;
+          alarm.last = stamp;
+          rang = true;
+          focusNote("focusAlarmFired", { name: alarm.name || t("alarmName") });
+        }
+        for (const entry of focus.schedule) {
+          if (entry.at !== hhmm || entry.last === stamp) continue;
+          entry.last = stamp;
+          rang = true;
+          focusNote("focusScheduleNow", { t: entry.at, name: entry.name });
+        }
+        if (rang) {
+          saveFocus();
+          chime();
+          focusToast(document.getElementById("focus-note").textContent);
+          if (!focus.run) paintClock();
+        }
+      }
+      paintClock();
+      if (document.getElementById("focus").open) paintFocus();
+    }
+
+    function openFocus() {
+      restoreFocus();
+      paintFocus();
+      const dialog = document.getElementById("focus");
+      if (dialog && !dialog.open) dialog.showModal();
+    }
+
+    function paintWork() {
+      const msg = document.getElementById("work-msg");
+      if (!msg || pageMode !== "work" || msg.dataset.hold === "1") return;
+      msg.textContent = stream ? t("workReady") : t("workNeedCamera");
+    }
+
+    function showWork(key, hold) {
+      const msg = document.getElementById("work-msg");
+      msg.textContent = t(key);
+      msg.dataset.hold = hold ? "1" : "";
+      if (!hold) return;
+      window.setTimeout(() => {
+        if (msg.dataset.hold !== "1") return;
+        msg.dataset.hold = "";
+        paintWork();
+      }, 1600);
+    }
+
+    function attachWorkVideo() {
+      const workVideo = document.getElementById("work-video");
+      if (stream) {
+        if (workVideo.srcObject !== stream) workVideo.srcObject = stream;
+        workVideo.play().catch(() => {});
+      }
+      paintWork();
+    }
+
+    function setMode(mode) {
+      const previous = pageMode;
+      pageMode = mode;
+      document.body.dataset.mode = mode;
+      for (const [id, name] of [["enter-posture", "posture"], ["enter-work", "work"]]) {
+        const button = document.getElementById(id);
+        const on = mode === name;
+        button.classList.toggle("on", on);
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      if (previous === "posture" && mode !== "posture") publishLive(false, "unknown", "unknown", null);
+      if (mode === "work") {
+        document.getElementById("work-msg").dataset.hold = "";
+        attachWorkVideo();
+      }
+      if (mode === "posture" && stream) {
+        video.play().catch(() => {});
+        if (running) requestAnimationFrame(paint);
+      }
+    }
+
+    async function shootHomework() {
+      const workVideo = document.getElementById("work-video");
+      if (!stream || workVideo.readyState < 2) {
+        showWork("workNeedCamera", true);
+        return;
+      }
+      const shot = document.createElement("canvas");
+      shot.width = workVideo.videoWidth;
+      shot.height = workVideo.videoHeight;
+      shot.getContext("2d").drawImage(workVideo, 0, 0);
+      const blob = await new Promise((resolve) => shot.toBlob(resolve, "image/jpeg", 0.85));
+      if (!blob) {
+        showWork("workFail", true);
+        return;
+      }
+      showWork("workSending", false);
+      const body = new FormData();
+      body.append("image", blob, "homework.jpg");
+      try {
+        const response = await fetch("/homework", { method: "POST", body });
+        showWork(response.ok ? "workSent" : "workFail", true);
+      } catch (_err) {
+        showWork("workFail", true);
+      }
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang === "zh" ? "zh" : "en";
+      document.title = t("title");
+      document.getElementById("title").textContent = t("brand");
+      document.getElementById("lang").textContent = t("lang");
+      paintWork();
+      cameraBtn.textContent = stream ? t("cameraOff") : t("cameraOn");
+      paintClock();
+      cameraSelect.setAttribute("aria-label", t("cameraPick"));
+      listCameras();
+      for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+      if (normPhase === "count") showCount(String(countLeft));
+      else if (normPhase === "record" || normPhase === "closing") showCount(t("normOverlay"), false);
+      else if (!stream) stageMsg.textContent = t("idle");
+      setNotice(notice.key, notice.n);
+      syncChrome();
+      paintStatus(lastPayload);
+      paintFocus();
+    }
+
+    function readControls() {
+      const data = { hand: settings.hand };
+      for (const name of FIELDS) data[name] = settings[name];
+      return data;
+    }
+
+    function clampField(name, value) {
+      const range = LIMITS[name];
+      if (!range) return null;
+      const num = Number(value);
+      if (!Number.isFinite(num)) return null;
+      const clamped = Math.min(range.max, Math.max(range.min, num));
+      const snapped = Math.round((clamped - range.min) / range.step) * range.step + range.min;
+      const digits = (String(range.step).split(".")[1] || "").length;
+      return snapped.toFixed(digits);
+    }
+
+    function setField(name, value) {
+      const next = clampField(name, value);
+      if (next == null) return false;
+      settings[name] = next;
+      paintStatus(lastPayload);
+      return true;
+    }
+
+    function captureTolBase(name) {
+      const scale = fieldNum("tol_scale") || 1;
+      tolBase[name] = fieldNum(name) / scale;
+    }
+
+    function captureTolBases() {
+      for (const name of TOL_FIELDS) captureTolBase(name);
+    }
+
+    function applyTolScale() {
+      const scale = fieldNum("tol_scale") || 1;
+      for (const name of TOL_FIELDS) {
+        const base = tolBase[name];
+        if (!Number.isFinite(base)) continue;
+        const next = clampField(name, base * scale);
+        if (next != null) settings[name] = next;
+      }
+    }
+
+    function controlPayload(flash) {
+      const data = readControls();
+      data.show_guides = settings.show_guides;
+      data.show_nodes = settings.show_nodes;
+      data.drag_edit = settings.drag_edit;
+      data.tol_base = tolBase;
+      const payload = { body: data };
+      if (flash && flash.length) payload.flash = flash;
+      return payload;
+    }
+
+    function rememberLocal() {
+      localStorage.setItem("posture-thresholds-v2", JSON.stringify(controlPayload().body));
+    }
+
+    async function pushControls(flash) {
+      syncing = true;
+      try {
+        const response = await fetch("/controls", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(controlPayload(flash)),
+        });
+        if (response.ok) {
+          const saved = await response.json();
+          appliedRev = saved.rev || appliedRev;
+        }
+      } catch (_err) {
+        /* The monitor keeps the last values it could store. */
+      } finally {
+        syncing = false;
+      }
+    }
+
+    function saveControls(flash) {
+      rememberLocal();
+      paintStatus(lastPayload);
+      pushControls(flash);
+    }
+
+    function applyBody(body, echo) {
+      const prevScale = settings.tol_scale;
+      const prev = {};
+      for (const name of FIELDS) prev[name] = settings[name];
+      for (const name of FIELDS) {
+        if (body[name] != null) settings[name] = String(body[name]);
+      }
+      if (body.hand === "auto" || body.hand === "left" || body.hand === "right") settings.hand = body.hand;
+      if (body.show_guides != null) settings.show_guides = Boolean(body.show_guides);
+      if (body.show_nodes != null) settings.show_nodes = Boolean(body.show_nodes);
+      if (body.drag_edit != null) settings.drag_edit = Boolean(body.drag_edit);
+      if (body.tol_base && typeof body.tol_base === "object") tolBase = { ...body.tol_base };
+      let scaled = false;
+      if (String(settings.tol_scale) !== String(prevScale)) {
+        applyTolScale();
+        scaled = true;
+      } else {
+        for (const name of TOL_FIELDS) {
+          if (String(settings[name]) !== String(prev[name])) captureTolBase(name);
+        }
+      }
+      rememberLocal();
+      syncChrome();
+      paintStatus(lastPayload);
+      if (echo && scaled) pushControls();
+    }
+
+    async function pullControls() {
+      if (syncing) return;
+      let data;
+      try {
+        const response = await fetch("/controls", { cache: "no-store" });
+        if (!response.ok) return;
+        data = await response.json();
+      } catch (_err) {
+        return;
+      }
+      if (data.rev && data.rev !== appliedRev && data.body) {
+        appliedRev = data.rev;
+        applyBody(data.body, true);
+      }
+      if (data.commandSeq && data.commandSeq !== appliedCommand) {
+        appliedCommand = data.commandSeq;
+        if (data.command === "reset") resetDefaults();
+        else if (data.command === "cancel") {
+          if (normPhase) onNormClick();
+        } else if (data.command === "record" && !normPhase) onNormClick();
+      }
+    }
+
+    function restoreControls() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("posture-thresholds-v2") || "{}");
+        for (const name of FIELDS) {
+          if (saved[name] != null) settings[name] = String(saved[name]);
+        }
+        if (saved.hand === "auto" || saved.hand === "left" || saved.hand === "right") settings.hand = saved.hand;
+        if (saved.show_guides != null) settings.show_guides = Boolean(saved.show_guides);
+        if (saved.show_nodes != null) settings.show_nodes = Boolean(saved.show_nodes);
+        if (saved.drag_edit != null) settings.drag_edit = Boolean(saved.drag_edit);
+        else if (saved.mode === "edit" || saved.edit_mode) settings.drag_edit = true;
+        if (saved.tol_base && typeof saved.tol_base === "object") {
+          tolBase = saved.tol_base;
+          applyTolScale();
+        } else captureTolBases();
+      } catch (_err) {
+        captureTolBases();
+      }
+      if (!Object.keys(tolBase).length) captureTolBases();
+      for (const name of TOL_FIELDS) {
+        if (!Number.isFinite(Number(tolBase[name]))) captureTolBase(name);
+      }
+    }
+
+    function bufferedStatus(kind, live) {
+      const windowMs = Math.max(0, fieldNum("buffer_s")) * 1000;
+      const now = performance.now();
+      if (live === "ok" || live === "near") {
+        grace[kind] = null;
+        return "ok";
+      }
+      if (live !== "bad") return "unknown";
+      if (grace[kind] == null) grace[kind] = now;
+      if (windowMs <= 0 || now - grace[kind] >= windowMs) return "bad";
+      return "ok";
+    }
+
+    function paintStatus(payload) {
+      lastPayload = payload;
+      const sit = (payload && payload.sit) || {};
+      const pen = (payload && payload.pen) || {};
+      const live = payload && payload.person;
+      const sitStatus = live ? bufferedStatus("sit", sit.status || "unknown") : "unknown";
+      const penStatus = live ? bufferedStatus("pen", pen.status || "unknown") : "unknown";
+      liveView = { sitStatus, penStatus };
+      publishLive(Boolean(stream), sitStatus, penStatus, payload);
+    }
+
+    let livePostAt = 0;
+    function publishLive(on, sitStatus, penStatus, payload) {
+      const now = performance.now();
+      if (on && now - livePostAt < 250) return;
+      livePostAt = now;
+      const sit = (payload && payload.sit) || {};
+      const pen = (payload && payload.pen) || {};
+      const body = {
+        on,
+        sitStatus: sitStatus || "unknown",
+        penStatus: penStatus || "unknown",
+        hand: pen.hand || "",
+        shoulder: sit.shoulder_deg == null ? null : sit.shoulder_deg,
+        torso: sit.torso_deg == null ? null : sit.torso_deg,
+        head: sit.head_ratio == null ? null : sit.head_ratio,
+        headDrop: sit.head_drop == null ? null : sit.head_drop,
+        chest: sit.chest_gap == null ? null : sit.chest_gap,
+        elbow: pen.elbow_deg == null ? null : pen.elbow_deg,
+        forearm: pen.forearm_deg == null ? null : pen.forearm_deg,
+        wristX: pen.wrist_x == null ? null : pen.wrist_x,
+        wristY: pen.wrist_y == null ? null : pen.wrist_y,
+      };
+      fetch("/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => {});
+    }
+
+    const LEVEL_COLOR = { ok: "#2ea85a", near: "#e0b422", bad: "#e23b3b", unknown: "#f4f1ea" };
+
+    function levelColor(level) {
+      return LEVEL_COLOR[level] || LEVEL_COLOR.unknown;
+    }
+
+    function overlayScale() {
+      return canvas.width / 640;
+    }
+
+    function mapPoint(x, y, payload) {
+      return [canvas.width - (x / payload.width) * canvas.width, (y / payload.height) * canvas.height];
+    }
+
+    function visiblePoint(pts, index, minConf) {
+      return pts[index] && pts[index][2] >= minConf;
+    }
+
+    function edgeLevel(a, b, payload) {
+      const levels = payload.levels || {};
+      const pair = (u, v) => (a === u && b === v) || (a === v && b === u);
+      if (pair(5, 6)) return levels.shoulder;
+      if (pair(5, 11) || pair(6, 12)) return levels.torso;
+      const headPts = new Set([0, 1, 2, 3, 4]);
+      if ((headPts.has(a) && headPts.has(b)) || pair(3, 5) || pair(4, 6)) return levels.head;
+      const hand = payload.pen && payload.pen.hand;
+      if (hand === "left" && (pair(5, 7) || pair(7, 9))) return levels.arm;
+      if (hand === "right" && (pair(6, 8) || pair(8, 10))) return levels.arm;
+      return null;
+    }
+
+    function nodeLevel(index, payload) {
+      const levels = payload.levels || {};
+      const hand = payload.pen && payload.pen.hand;
+      if (index <= 4) return levels.head;
+      if (index === 5 || index === 6) return levels.shoulder;
+      if (index === 11 || index === 12) return levels.torso;
+      if (hand === "left" && (index === 7 || index === 9)) return levels.arm;
+      if (hand === "right" && (index === 8 || index === 10)) return levels.arm;
+      return "unknown";
+    }
+
+    function drawSkeleton(payload, pts, minConf) {
+      const scale = overlayScale();
+      ctx.lineWidth = 3 * scale;
+      ctx.lineCap = "round";
+      ctx.setLineDash([]);
+      for (const [a, b] of SKELETON) {
+        if (!visiblePoint(pts, a, minConf) || !visiblePoint(pts, b, minConf)) continue;
+        const level = edgeLevel(a, b, payload);
+        ctx.strokeStyle = level ? levelColor(level) : "#f4f1ea";
+        const p1 = mapPoint(pts[a][0], pts[a][1], payload);
+        const p2 = mapPoint(pts[b][0], pts[b][1], payload);
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+      }
+      const ears = visiblePoint(pts, 3, minConf) && visiblePoint(pts, 4, minConf);
+      const eyes = visiblePoint(pts, 1, minConf) && visiblePoint(pts, 2, minConf);
+      if ((ears || eyes) && visiblePoint(pts, 5, minConf) && visiblePoint(pts, 6, minConf)) {
+        const a = ears ? 3 : 1;
+        const b = ears ? 4 : 2;
+        ctx.strokeStyle = levelColor(payload.levels && payload.levels.head);
+        const head = mapPoint((pts[a][0] + pts[b][0]) / 2, (pts[a][1] + pts[b][1]) / 2, payload);
+        const mid = mapPoint((pts[5][0] + pts[6][0]) / 2, (pts[5][1] + pts[6][1]) / 2, payload);
+        ctx.beginPath();
+        ctx.moveTo(head[0], head[1]);
+        ctx.lineTo(mid[0], mid[1]);
+        ctx.stroke();
+      }
+      if (visiblePoint(pts, 0, minConf) && visiblePoint(pts, 5, minConf) && visiblePoint(pts, 6, minConf)) {
+        const left = pts[5];
+        const right = pts[6];
+        const span = Math.hypot(right[0] - left[0], right[1] - left[1]);
+        if (span >= 1) {
+          const axis = [(right[0] - left[0]) / span, (right[1] - left[1]) / span];
+          const downA = [-axis[1], axis[0]];
+          const downB = [axis[1], -axis[0]];
+          const down = downA[1] >= downB[1] ? downA : downB;
+          const chest = [
+            (left[0] + right[0]) / 2 + down[0] * 0.42 * span,
+            (left[1] + right[1]) / 2 + down[1] * 0.42 * span,
+          ];
+          const nose = mapPoint(pts[0][0], pts[0][1], payload);
+          const at = mapPoint(chest[0], chest[1], payload);
+          ctx.strokeStyle = levelColor(payload.levels && payload.levels.chest);
+          ctx.beginPath();
+          ctx.moveTo(nose[0], nose[1]);
+          ctx.lineTo(at[0], at[1]);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function fieldNum(name) {
+      return Number(settings[name]);
+    }
+
+    function writingHand(payload) {
+      const chosen = settings.hand;
+      if (chosen === "left" || chosen === "right") return chosen;
+      const seen = payload && payload.pen && payload.pen.hand;
+      if (seen === "left" || seen === "right") return seen;
+      return "";
+    }
+
+    function bodyFrame(left, right) {
+      const vx = right[0] - left[0];
+      const vy = right[1] - left[1];
+      const span = Math.hypot(vx, vy);
+      if (span < 1) return null;
+      const axis = [vx / span, vy / span];
+      const downA = [-axis[1], axis[0]];
+      const downB = [axis[1], -axis[0]];
+      const down = downA[1] >= downB[1] ? downA : downB;
+      return {
+        mid: [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2],
+        span,
+        axis,
+        down,
+      };
+    }
+
+    function guideGeom(payload) {
+      const pts = payload.keypoints;
+      const minConf = fieldNum("kpt_conf");
+      if (!visiblePoint(pts, 5, minConf) || !visiblePoint(pts, 6, minConf)) return null;
+      const left = mapPoint(pts[5][0], pts[5][1], payload);
+      const right = mapPoint(pts[6][0], pts[6][1], payload);
+      const frame = bodyFrame(left, right);
+      if (!frame) return null;
+      const { mid, span, axis, down } = frame;
+      const shoulderRad = (fieldNum("shoulder_target_deg") * Math.PI) / 180;
+      const half = span * 0.7;
+      const shoulderL = [mid[0] - Math.cos(shoulderRad) * half, mid[1] - Math.sin(shoulderRad) * half];
+      const shoulderR = [mid[0] + Math.cos(shoulderRad) * half, mid[1] + Math.sin(shoulderRad) * half];
+      const torsoRad = (fieldNum("torso_target_deg") * Math.PI) / 180;
+      const torsoDown = [-Math.sin(torsoRad), Math.cos(torsoRad)];
+      const axisLen = span * 1.2;
+      const axisBottom = [mid[0] + torsoDown[0] * axisLen, mid[1] + torsoDown[1] * axisLen];
+      const axisTop = [mid[0] - torsoDown[0] * axisLen * 0.85, mid[1] - torsoDown[1] * axisLen * 0.85];
+      const head = [
+        mid[0] + axis[0] * fieldNum("head_target_x") * span,
+        mid[1] + axis[1] * fieldNum("head_target_x") * span,
+      ];
+      const hand = writingHand(payload);
+      const nodes = [
+        { id: "shoulderL", at: shoulderL },
+        { id: "shoulderR", at: shoulderR },
+        { id: "head", at: head },
+        { id: "axis", at: axisBottom },
+      ];
+      const lines = [
+        { a: shoulderL, b: shoulderR },
+        { a: axisTop, b: axisBottom },
+      ];
+      let eyes = null;
+      if (visiblePoint(pts, 1, minConf) && visiblePoint(pts, 2, minConf)) {
+        eyes = bodyFrame(mapPoint(pts[1][0], pts[1][1], payload), mapPoint(pts[2][0], pts[2][1], payload));
+        if (eyes) {
+          const pitch = [
+            eyes.mid[0] + eyes.down[0] * fieldNum("head_target_drop") * eyes.span,
+            eyes.mid[1] + eyes.down[1] * fieldNum("head_target_drop") * eyes.span,
+          ];
+          nodes.push({ id: "pitch", at: pitch });
+          lines.push({ a: eyes.mid, b: pitch });
+        }
+      }
+      if (hand === "left" || hand === "right") {
+        const shoulder = hand === "left" ? left : right;
+        const wrist = [
+          shoulder[0] + axis[0] * fieldNum("wrist_target_x") * span + down[0] * fieldNum("wrist_target_y") * span,
+          shoulder[1] + axis[1] * fieldNum("wrist_target_x") * span + down[1] * fieldNum("wrist_target_y") * span,
+        ];
+        nodes.push({ id: "wrist", at: wrist });
+        const elbowIndex = hand === "left" ? 7 : 8;
+        if (visiblePoint(pts, elbowIndex, minConf)) {
+          lines.push({ a: mapPoint(pts[elbowIndex][0], pts[elbowIndex][1], payload), b: wrist });
+        }
+      }
+      return { mid, span, axis, down, eyes, nodes, lines, hand };
+    }
+
+    function drawGuides(payload) {
+      if (!settings.show_guides && !settings.drag_edit) return;
+      const geom = guideGeom(payload);
+      if (!geom) return;
+      const scale = overlayScale();
+      const editing = settings.drag_edit;
+      dashOffset = (dashOffset + 1) % 28;
+      ctx.save();
+      ctx.setLineDash([8 * scale, 6 * scale]);
+      ctx.lineDashOffset = -dashOffset * scale;
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = "#f7f4ee";
+      for (const line of geom.lines) {
+        ctx.beginPath();
+        ctx.moveTo(line.a[0], line.a[1]);
+        ctx.lineTo(line.b[0], line.b[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+      for (const node of geom.nodes) {
+        const radius = (node.id === "wrist" ? 14 : editing ? 11 : 8) * scale;
+        ctx.beginPath();
+        ctx.lineWidth = 2 * scale;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#f7f4ee";
+        ctx.fillStyle = "rgba(20, 24, 20, 0.35)";
+        ctx.arc(node.at[0], node.at[1], radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawJointDots(payload, pts, minConf) {
+      const showNodes = settings.show_nodes;
+      const labeled = new Set(NODES.map(([index]) => index));
+      const scale = overlayScale();
+      for (let i = 0; i < pts.length; i++) {
+        if (!visiblePoint(pts, i, minConf)) continue;
+        const judged = labeled.has(i);
+        const level = nodeLevel(i, payload);
+        const p = mapPoint(pts[i][0], pts[i][1], payload);
+        ctx.beginPath();
+        ctx.fillStyle = judged && level !== "unknown" ? levelColor(level) : "#f4f1ea";
+        ctx.arc(p[0], p[1], (showNodes && judged ? 6 : 4) * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawNodeLabels(payload, pts, minConf) {
+      if (!settings.show_nodes) return;
+      const hand = payload.pen && payload.pen.hand;
+      const elbowIndex = hand === "left" ? 7 : hand === "right" ? 8 : -1;
+      const scale = overlayScale();
+      ctx.save();
+      ctx.font = `${Math.round(12 * scale)}px Segoe UI, PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 3 * scale;
+      ctx.strokeStyle = "#141814";
+      for (const [index, key] of NODES) {
+        if (!visiblePoint(pts, index, minConf)) continue;
+        const level = nodeLevel(index, payload);
+        const color = level === "unknown" ? "#f4f1ea" : levelColor(level);
+        let text = t(key);
+        if (index === elbowIndex && payload.pen && payload.pen.elbow_deg != null) {
+          text = `${text} ${payload.pen.elbow_deg}°`;
+        }
+        const p = mapPoint(pts[index][0], pts[index][1], payload);
+        const y = Math.max(12 * scale, p[1] - 16 * scale);
+        ctx.strokeText(text, p[0], y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, p[0], y);
+      }
+      ctx.restore();
+    }
+
+    function fitVideo() {
+      const bounds = frame.getBoundingClientRect();
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (!vw || !vh || !bounds.width || !bounds.height) return false;
+      const scale = Math.min(bounds.width / vw, bounds.height / vh);
+      const width = vw * scale;
+      const height = vh * scale;
+      const left = (bounds.width - width) / 2;
+      const top = (bounds.height - height) / 2;
+      if (canvas.width !== vw || canvas.height !== vh) {
+        canvas.width = vw;
+        canvas.height = vh;
+      }
+      for (const el of [video, canvas]) {
+        el.style.left = `${left}px`;
+        el.style.top = `${top}px`;
+        el.style.width = `${width}px`;
+        el.style.height = `${height}px`;
+      }
+      return true;
+    }
+
+    function paint() {
+      if (!running) return;
+      fitVideo();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const payload = lastPayload;
+      if (payload && payload.keypoints && payload.keypoints.length && payload.width && payload.height) {
+        const minConf = Number(settings.kpt_conf);
+        drawSkeleton(payload, payload.keypoints, minConf);
+        drawJointDots(payload, payload.keypoints, minConf);
+        drawNodeLabels(payload, payload.keypoints, minConf);
+        drawGuides(payload);
+      }
+      requestAnimationFrame(paint);
+    }
+
+    function snapshot() {
+      const scale = Math.min(1, maxInferW / video.videoWidth);
+      const w = Math.max(1, Math.round(video.videoWidth * scale));
+      const h = Math.max(1, Math.round(video.videoHeight * scale));
+      if (grabber.width !== w || grabber.height !== h) {
+        grabber.width = w;
+        grabber.height = h;
+      }
+      grabCtx.drawImage(video, 0, 0, w, h);
+      return new Promise((resolve) => grabber.toBlob(resolve, "image/jpeg", jpegQuality));
+    }
+
+    const INFER_TIMEOUT_MS = REMOTE ? 20000 : 8000;
+
+    function delay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function nextFrame() {
+      return new Promise((resolve) => {
+        if (document.hidden) window.setTimeout(resolve, 250);
+        else requestAnimationFrame(resolve);
+      });
+    }
+
+    async function loadConfig() {
+      try {
+        const response = await fetch("/config", { signal: AbortSignal.timeout(5000) });
+        if (!response.ok) return;
+        const cfg = await response.json();
+        if (cfg.infer === "server" || cfg.infer === "client") inferMode = cfg.infer;
+        if (inferMode === "server") {
+          const imgsz = Number(cfg.imgsz) || 640;
+          maxInferW = Math.max(480, Math.min(640, imgsz));
+          jpegQuality = 0.85;
+        }
+      } catch (_err) {
+        inferMode = "client";
+      }
+    }
+
+    async function ensurePoseLandmarker() {
+      if (poseLandmarker) return poseLandmarker;
+      if (poseLoading) return poseLoading;
+      poseLoading = (async () => {
+        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/+esm");
+        const fileset = await vision.FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm",
+        );
+        const modelAssetPath =
+          "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+        try {
+          poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath, delegate: "GPU" },
+            runningMode: "VIDEO",
+            numPoses: 1,
+          });
+        } catch (_gpuErr) {
+          poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath, delegate: "CPU" },
+            runningMode: "VIDEO",
+            numPoses: 1,
+          });
+        }
+        return poseLandmarker;
+      })();
+      try {
+        return await poseLoading;
+      } catch (err) {
+        poseLoading = null;
+        throw err;
+      }
+    }
+
+    async function inferLoopClient(session) {
+      const live = () => running && session === cameraSession;
+      if (!window.PostureScore) {
+        stageMsg.textContent = t("offline");
+        return;
+      }
+      clientTrack = clientTrack || new PostureScore.PoseTrack();
+      let lastVideoTime = -1;
+      try {
+        stageMsg.textContent = t("warming");
+        await ensurePoseLandmarker();
+        if (!live()) return;
+        if (!normPhase && performance.now() >= stageHold) stageMsg.textContent = t("waiting");
+      } catch (_err) {
+        if (live()) stageMsg.textContent = t("offline");
+        return;
+      }
+      while (live()) {
+        if (pageMode !== "posture") {
+          await nextFrame();
+          continue;
+        }
+        if (video.readyState < 2) {
+          await nextFrame();
+          continue;
+        }
+        if (video.currentTime === lastVideoTime) {
+          await nextFrame();
+          continue;
+        }
+        lastVideoTime = video.currentTime;
+        const snapAt = performance.now();
+        const acceptSample = normAccepts(snapAt);
+        if (acceptSample) normInflight = true;
+        let payload;
+        try {
+          const result = poseLandmarker.detectForVideo(video, performance.now());
+          const width = video.videoWidth;
+          const height = video.videoHeight;
+          const landmarks = result.landmarks && result.landmarks[0];
+          payload = PostureScore.scoreFrame(
+            clientTrack,
+            landmarks,
+            width,
+            height,
+            readControls(),
+            prevHand || null,
+            performance.now() / 1000,
+          );
+        } catch (_err) {
+          if (acceptSample) normInflight = false;
+          if (!live()) return;
+          noteNormFrame();
+          if (!normPhase && performance.now() >= stageHold) stageMsg.textContent = t("offline");
+          await delay(400);
+          continue;
+        }
+        if (acceptSample) normInflight = false;
+        if (!live()) return;
+        if (acceptSample) rememberPose(payload);
+        noteNormFrame();
+        lastPayload = payload;
+        if (!normPhase && performance.now() >= stageHold) {
+          stageMsg.textContent = payload.person ? "" : t("noPerson");
+        }
+        prevHand = payload.pen && payload.pen.hand ? payload.pen.hand : "";
+        paintStatus(payload);
+        await nextFrame();
+      }
+    }
+
+    async function inferLoop(session) {
+      const live = () => running && session === cameraSession;
+      while (live()) {
+        if (pageMode !== "posture") {
+          await nextFrame();
+          continue;
+        }
+        if (video.readyState < 2) {
+          await nextFrame();
+          continue;
+        }
+        const blob = await snapshot();
+        if (!live()) return;
+        if (!blob) {
+          await delay(200);
+          noteNormFrame();
+          continue;
+        }
+        const snapAt = performance.now();
+        const acceptSample = normAccepts(snapAt);
+        const body = new FormData();
+        body.append("image", blob, "frame.jpg");
+        const controls = readControls();
+        for (const [key, value] of Object.entries(controls)) body.append(key, value);
+        if (controls.hand === "auto" && prevHand && !acceptSample) body.append("prev_hand", prevHand);
+        inferBusy = true;
+        if (acceptSample) normInflight = true;
+        let payload;
+        try {
+          const response = await fetch("/infer", {
+            method: "POST",
+            body,
+            signal: AbortSignal.timeout(INFER_TIMEOUT_MS),
+          });
+          if (response.status === 503) {
+            inferBusy = false;
+            if (acceptSample) normInflight = false;
+            if (!live()) return;
+            noteNormFrame();
+            if (!normPhase && performance.now() >= stageHold) stageMsg.textContent = t("warming");
+            await delay(1000);
+            continue;
+          }
+          if (!response.ok) throw new Error("frame");
+          payload = await response.json();
+        } catch (err) {
+          inferBusy = false;
+          if (acceptSample) normInflight = false;
+          if (!live()) return;
+          noteNormFrame();
+          const network = err instanceof TypeError || err.name === "AbortError" || err.name === "TimeoutError";
+          if (network && !normPhase && performance.now() >= stageHold) stageMsg.textContent = t("offline");
+          await delay(REMOTE ? 800 : 400);
+          continue;
+        }
+        inferBusy = false;
+        if (acceptSample) normInflight = false;
+        if (!live()) return;
+        if (payload.skipped) {
+          await delay(200);
+          noteNormFrame();
+          continue;
+        }
+        if (acceptSample) rememberPose(payload);
+        noteNormFrame();
+        lastPayload = payload;
+        if (!normPhase && performance.now() >= stageHold) {
+          stageMsg.textContent = payload.person ? "" : t("noPerson");
+        }
+        prevHand = payload.pen && payload.pen.hand ? payload.pen.hand : "";
+        paintStatus(payload);
+      }
+    }
+
+    function videoConstraints(deviceId) {
+      const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
+      if (deviceId) video.deviceId = { exact: deviceId };
+      else video.facingMode = "user";
+      return { video, audio: false };
+    }
+
+    async function listCameras() {
+      let found = [];
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videos = devices.filter((device) => device.kind === "videoinput" && device.deviceId);
+        if (videos.some((device) => (device.label || "").trim())) camerasKnown = true;
+        if (camerasKnown) found = videos;
+      } catch (_err) {
+        found = [];
+      }
+      const preferred = cameraSelect.value || localStorage.getItem(CAMERA_KEY) || "";
+      fillingCameras = true;
+      cameraSelect.replaceChildren();
+      const fallback = document.createElement("option");
+      fallback.value = "";
+      fallback.textContent = t("cameraDefault");
+      cameraSelect.append(fallback);
+      found.forEach((device, index) => {
+        const option = document.createElement("option");
+        option.value = device.deviceId;
+        option.textContent = (device.label || "").trim() || fill(t("cameraN"), index + 1);
+        cameraSelect.append(option);
+      });
+      cameraSelect.value = found.some((device) => device.deviceId === preferred) ? preferred : "";
+      fillingCameras = false;
+    }
+
+    function stopPulse() {
+      if (!livePulse) return;
+      livePulse.terminate();
+      livePulse = null;
+    }
+
+    function startPulse() {
+      stopPulse();
+      const tick = new Blob(["setInterval(()=>postMessage(0),800)"], { type: "text/javascript" });
+      const url = URL.createObjectURL(tick);
+      livePulse = new Worker(url);
+      URL.revokeObjectURL(url);
+      livePulse.onmessage = () => {
+        if (!stream || pageMode !== "posture") return;
+        publishLive(true, liveView.sitStatus, liveView.penStatus, lastPayload);
+      };
+    }
+
+    function releaseStream() {
+      stopPulse();
+      cameraSession += 1;
+      running = false;
+      dragId = null;
+      cancelNorm();
+      if (clientTrack) clientTrack.reset();
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+      video.srcObject = null;
+      document.getElementById("work-video").srcObject = null;
+      frame.classList.remove("live");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      prevHand = "";
+      lastPayload = null;
+      grace.sit = null;
+      grace.pen = null;
+    }
+
+    async function openStream(deviceId) {
+      const attempts = [videoConstraints(deviceId)];
+      if (deviceId) attempts.push({ video: { deviceId: { exact: deviceId } }, audio: false });
+      let last = null;
+      for (const constraints of attempts) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+          last = err;
+          if (err.name === "NotAllowedError" || err.name === "NotFoundError") break;
+        }
+      }
+      throw last;
+    }
+
+    function revealCameras() {
+      if (camerasKnown) return listCameras();
+      if (revealing) return revealing;
+      revealing = (async () => {
+        let probe = null;
+        try {
+          probe = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          camerasKnown = true;
+        } catch (_err) {
+          return;
+        } finally {
+          if (probe) probe.getTracks().forEach((track) => track.stop());
+          revealing = null;
+        }
+        await listCameras();
+      })();
+      return revealing;
+    }
+
+    async function startCamera() {
+      releaseStream();
+      const session = cameraSession;
+      if (revealing) await revealing;
+      if (session !== cameraSession) return;
+      await loadConfig();
+      if (session !== cameraSession) return;
+      stageMsg.textContent = t("starting");
+      const preferred = cameraSelect.value || localStorage.getItem(CAMERA_KEY) || "";
+      let opened = null;
+      let openError = null;
+      try {
+        opened = await openStream(preferred);
+      } catch (err) {
+        openError = err;
+      }
+      if (session !== cameraSession) return;
+      const gone = openError && (openError.name === "NotFoundError" || openError.name === "OverconstrainedError");
+      if (!opened && preferred && gone) {
+        localStorage.removeItem(CAMERA_KEY);
+        fillingCameras = true;
+        cameraSelect.value = "";
+        fillingCameras = false;
+        try {
+          opened = await openStream("");
+        } catch (_err2) {
+          opened = null;
+        }
+      }
+      if (session !== cameraSession) {
+        if (opened) opened.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      if (!opened) {
+        frame.classList.remove("live");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        cameraBtn.textContent = t("cameraOn");
+        stageMsg.classList.remove("count");
+        stageMsg.textContent = t("denied");
+        paintStatus(null);
+        syncChrome();
+        return;
+      }
+      camerasKnown = true;
+      stream = opened;
+      video.srcObject = stream;
+      try {
+        await video.play();
+      } catch (_err) {
+        if (session !== cameraSession) return;
+        opened.getTracks().forEach((track) => track.stop());
+        if (stream === opened) {
+          stream = null;
+          video.srcObject = null;
+        }
+        cameraBtn.textContent = t("cameraOn");
+        stageMsg.textContent = t("denied");
+        paintStatus(null);
+        syncChrome();
+        return;
+      }
+      if (session !== cameraSession) {
+        opened.getTracks().forEach((track) => track.stop());
+        if (stream === opened) {
+          stream = null;
+          video.srcObject = null;
+        }
+        return;
+      }
+      running = true;
+      startPulse();
+      frame.classList.add("live");
+      cameraBtn.textContent = t("cameraOff");
+      stageMsg.textContent = t("waiting");
+      await listCameras();
+      if (session !== cameraSession) return;
+      requestAnimationFrame(paint);
+      if (pageMode === "work") attachWorkVideo();
+      if (inferMode === "client") inferLoopClient(session);
+      else inferLoop(session);
+    }
+
+    function stopCamera() {
+      releaseStream();
+      frame.classList.remove("live");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      cameraBtn.textContent = t("cameraOn");
+      stageMsg.classList.remove("count");
+      stageMsg.textContent = t("idle");
+      paintStatus(null);
+      paintWork();
+      syncChrome();
+    }
+
+    function showCount(text, big = true) {
+      stageMsg.textContent = text;
+      stageMsg.classList.toggle("count", big);
+    }
+
+    function clearNormTimer() {
+      if (!normTimer) return;
+      clearInterval(normTimer);
+      clearTimeout(normTimer);
+      normTimer = null;
+    }
+
+    function cancelNorm() {
+      clearNormTimer();
+      normPhase = null;
+      normSamples = [];
+      normRecordStart = 0;
+      normInflight = false;
+      stageMsg.classList.remove("count");
+      document.getElementById("stage").classList.remove("counting");
+    }
+
+    function rememberPose(payload) {
+      if (!payload || !payload.person) return;
+      const sit = payload.sit || {};
+      const pen = payload.pen || {};
+      const hand = pen.hand === "left" || pen.hand === "right" ? pen.hand : null;
+      const sample = {
+        hand,
+        shoulder_target_deg: sit.shoulder_deg,
+        torso_target_deg: sit.torso_deg,
+        head_target_x: sit.head_ratio,
+        head_target_drop: sit.head_drop,
+        chest_gap: sit.chest_gap,
+        elbow_target_deg: hand ? pen.elbow_deg : null,
+        forearm_target_deg: hand ? pen.forearm_deg : null,
+        wrist_target_x: hand ? pen.wrist_x : null,
+        wrist_target_y: hand ? pen.wrist_y : null,
+      };
+      const measured = Object.keys(sample).filter((key) => key !== "hand");
+      if (measured.some((key) => sample[key] != null)) normSamples.push(sample);
+    }
+
+    function recordedHand(samples) {
+      const selected = settings.hand;
+      if (selected === "left" || selected === "right") return selected;
+      const hands = samples.map((sample) => sample.hand).filter((hand) => hand === "left" || hand === "right");
+      if (!hands.length) return null;
+      const last = hands[hands.length - 1];
+      const left = hands.filter((hand) => hand === "left").length;
+      return left === hands.length - left ? last : left > hands.length - left ? "left" : "right";
+    }
+
+    function averageField(samples, key) {
+      const nums = samples
+        .map((sample) => sample[key])
+        .filter((value) => value != null && value !== "")
+        .map(Number)
+        .filter((value) => Number.isFinite(value));
+      if (!nums.length) return false;
+      return setField(key, nums.reduce((sum, value) => sum + value, 0) / nums.length);
+    }
+
+    function normAccepts(snapAt) {
+      if ((normPhase !== "record" && normPhase !== "closing") || !normRecordStart || snapAt < normRecordStart) return false;
+      if (!normSamples.length) return true;
+      return snapAt <= normRecordEnd;
+    }
+
+    function finishNorm() {
+      if (normPhase !== "record" && normPhase !== "closing") return;
+      const samples = normSamples;
+      clearNormTimer();
+      normPhase = null;
+      normSamples = [];
+      normRecordStart = 0;
+      normInflight = false;
+      stageMsg.classList.remove("count");
+      const hand = recordedHand(samples);
+      const armSamples = hand ? samples.filter((sample) => sample.hand === hand) : [];
+      let wroteSit = false;
+      let wroteArm = false;
+      const flashed = [];
+      for (const key of SIT_KEYS) {
+        if (averageField(samples, key)) {
+          wroteSit = true;
+          flashed.push(key);
+        }
+      }
+      for (const key of ARM_KEYS) {
+        if (averageField(armSamples, key)) {
+          wroteArm = true;
+          flashed.push(key);
+        }
+      }
+      if (hand && settings.hand === "auto") {
+        settings.hand = hand;
+        prevHand = hand;
+      }
+      let key = "normEmpty";
+      let n = 0;
+      if (wroteSit || wroteArm) {
+        key = wroteArm ? "normDone" : "normSitOnly";
+        n = wroteArm ? samples.length : 0;
+      }
+      setNotice(key, n);
+      stageMsg.textContent = wroteSit || wroteArm ? t("normMark") : t("normEmpty");
+      stageHold = performance.now() + 1600;
+      syncChrome();
+      saveControls(flashed);
+    }
+
+    function noteNormFrame() {
+      if (normPhase !== "record" && normPhase !== "closing") return;
+      const now = performance.now();
+      if (now < normRecordEnd) return;
+      const giveUp = normRecordStart > 0 && now >= normRecordStart + 9000;
+      if (!giveUp && (normInflight || !normSamples.length)) {
+        normPhase = "closing";
+        return;
+      }
+      finishNorm();
+    }
+
+    function watchNorm() {
+      clearNormTimer();
+      normTimer = setTimeout(() => {
+        normTimer = null;
+        if (normPhase !== "record" && normPhase !== "closing") return;
+        if (inferBusy) {
+          watchNorm();
+          return;
+        }
+        noteNormFrame();
+        if (normPhase === "record" || normPhase === "closing") watchNorm();
+      }, 400);
+    }
+
+    function startNormRecord() {
+      prevHand = "";
+      normPhase = "record";
+      normSamples = [];
+      normRecordStart = performance.now();
+      normRecordEnd = normRecordStart + 1000;
+      normInflight = false;
+      showCount(t("normOverlay"), false);
+      setNotice("normRecord");
+      syncChrome();
+      watchNorm();
+    }
+
+    function beginNorm() {
+      cancelNorm();
+      if (!running) {
+        setNotice("normNeedCamera");
+        stageMsg.textContent = t("normNeedCamera");
+        stageHold = performance.now() + 1600;
+        syncChrome();
+        return;
+      }
+      normPhase = "count";
+      const countEnds = performance.now() + 5000;
+      countLeft = 5;
+      showCount(String(countLeft));
+      setNotice("normCount");
+      syncChrome();
+      normTimer = setInterval(() => {
+        if (normPhase !== "count") return;
+        countLeft = Math.max(0, Math.ceil((countEnds - performance.now()) / 1000));
+        if (countLeft > 0) {
+          showCount(String(countLeft));
+          return;
+        }
+        clearNormTimer();
+        startNormRecord();
+      }, 200);
+    }
+
+    function onNormClick() {
+      if (normPhase) {
+        cancelNorm();
+        if (running) {
+          stageMsg.textContent = lastPayload ? (lastPayload.person ? "" : t("noPerson")) : t("waiting");
+        } else stageMsg.textContent = t("idle");
+        setNotice("noticeIdle");
+        syncChrome();
+        return;
+      }
+      beginNorm();
+    }
+
+    function canvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return [0, 0];
+      return [
+        (event.clientX - rect.left) * (canvas.width / rect.width),
+        (event.clientY - rect.top) * (canvas.height / rect.height),
+      ];
+    }
+
+    function hitNode(point, geom) {
+      const scale = overlayScale();
+      const wrist = geom.nodes.find((node) => node.id === "wrist");
+      if (wrist && Math.hypot(wrist.at[0] - point[0], wrist.at[1] - point[1]) <= 26 * scale) return "wrist";
+      const radius = 20 * scale;
+      let best = null;
+      let bestDist = radius;
+      for (const node of geom.nodes) {
+        if (node.id === "wrist") continue;
+        const dist = Math.hypot(node.at[0] - point[0], node.at[1] - point[1]);
+        if (dist <= bestDist) {
+          best = node.id;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
+
+    function dragField(id, point, geom) {
+      const dx = point[0] - geom.mid[0];
+      const dy = point[1] - geom.mid[1];
+      const deg = 180 / Math.PI;
+      if (id === "shoulderL") setField("shoulder_target_deg", Math.atan2(-dy, -dx) * deg);
+      else if (id === "shoulderR") setField("shoulder_target_deg", Math.atan2(dy, dx) * deg);
+      else if (id === "head") setField("head_target_x", (dx * geom.axis[0] + dy * geom.axis[1]) / geom.span);
+      else if (id === "pitch" && geom.eyes) {
+        const ex = point[0] - geom.eyes.mid[0];
+        const ey = point[1] - geom.eyes.mid[1];
+        setField("head_target_drop", (ex * geom.eyes.down[0] + ey * geom.eyes.down[1]) / geom.eyes.span);
+      } else if (id === "axis") setField("torso_target_deg", Math.atan2(-dx, dy) * deg);
+      else if (id === "wrist" && lastPayload && lastPayload.keypoints) {
+        const hand = geom.hand || writingHand(lastPayload);
+        if (hand !== "left" && hand !== "right") return;
+        const index = hand === "left" ? 5 : 6;
+        const shoulder = mapPoint(lastPayload.keypoints[index][0], lastPayload.keypoints[index][1], lastPayload);
+        const sx = point[0] - shoulder[0];
+        const sy = point[1] - shoulder[1];
+        setField("wrist_target_x", (sx * geom.axis[0] + sy * geom.axis[1]) / geom.span);
+        setField("wrist_target_y", (sx * geom.down[0] + sy * geom.down[1]) / geom.span);
+      }
+    }
+
+    function resetDefaults() {
+      for (const name of FIELDS) settings[name] = LIMITS[name].value;
+      settings.hand = "auto";
+      captureTolBases();
+      grace.sit = null;
+      grace.pen = null;
+      saveControls();
+      setNotice("resetDone");
+    }
+
+    document.getElementById("lang").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      localStorage.setItem("posture-lang", lang);
+      applyLang();
+    });
+    cameraBtn.addEventListener("click", () => (stream ? stopCamera() : startCamera()));
+    cameraSelect.addEventListener("pointerdown", (event) => {
+      if (camerasKnown) return;
+      event.preventDefault();
+      revealCameras().then(() => {
+        if (!camerasKnown || typeof cameraSelect.showPicker !== "function") return;
+        try {
+          cameraSelect.showPicker();
+        } catch (_err) {
+          /* The permission prompt consumes the click; the next click opens the filled list. */
+        }
+      });
+    });
+    cameraSelect.addEventListener("change", () => {
+      if (fillingCameras) return;
+      if (cameraSelect.value) localStorage.setItem(CAMERA_KEY, cameraSelect.value);
+      else localStorage.removeItem(CAMERA_KEY);
+      if (stream) startCamera();
+    });
+    navigator.mediaDevices?.addEventListener("devicechange", () => listCameras());
+    document.getElementById("nav-app").addEventListener("click", (event) => event.preventDefault());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && video.srcObject) video.play().catch(() => {});
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && normPhase) onNormClick();
+    });
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!editingPose() || !lastPayload) return;
+      const geom = guideGeom(lastPayload);
+      if (!geom) return;
+      const id = hitNode(canvasPoint(event), geom);
+      if (!id) return;
+      dragId = id;
+      canvas.setPointerCapture(event.pointerId);
+      canvas.style.cursor = "grabbing";
+      event.preventDefault();
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!dragId || !lastPayload) return;
+      const geom = guideGeom(lastPayload);
+      if (!geom) return;
+      dragField(dragId, canvasPoint(event), geom);
+    });
+    canvas.addEventListener("pointerup", () => {
+      if (!dragId) return;
+      dragId = null;
+      syncChrome();
+      saveControls();
+    });
+    canvas.addEventListener("pointercancel", () => {
+      dragId = null;
+      syncChrome();
+      saveControls();
+    });
+    window.addEventListener("resize", () => {
+      if (running) fitVideo();
+    });
+    document.getElementById("enter-posture").addEventListener("click", () => setMode("posture"));
+    document.getElementById("enter-work").addEventListener("click", () => setMode("work"));
+    document.getElementById("shutter").addEventListener("click", shootHomework);
+    document.getElementById("alarm-btn").addEventListener("click", openFocus);
+    document.getElementById("focus-close").addEventListener("click", () => document.getElementById("focus").close());
+    for (const tab of document.querySelectorAll(".focus-tabs .tab")) {
+      tab.addEventListener("click", () => {
+        for (const other of document.querySelectorAll(".focus-tabs .tab")) other.classList.toggle("on", other === tab);
+        for (const pane of document.querySelectorAll("#focus .pane")) pane.classList.toggle("on", pane.dataset.pane === tab.dataset.pane);
+      });
+    }
+    document.getElementById("focus-stop").addEventListener("click", () => {
+      stopRun();
+      finishAndClose("focusStopped");
+    });
+    document.getElementById("pomo-start").addEventListener("click", () => {
+      const minutes = Math.max(1, Number(document.getElementById("pomo-study").value) || 25);
+      startRun("study", minutes * 60, "");
+      finishAndClose("focusRunning", { t: clockSpan(minutes * 60) });
+    });
+    document.getElementById("pomo-give").addEventListener("click", () => {
+      if (focus.run && focus.run.kind === "break") {
+        focus.reward += Math.round(Math.max(0, focus.run.end - Date.now()) / 60000);
+        stopRun();
+        finishAndClose("focusRewardEarned");
+      } else focusNote("focusRewardNote");
+    });
+    document.getElementById("timer-start").addEventListener("click", () => {
+      const minutes = Math.max(1, Number(document.getElementById("timer-min").value) || 15);
+      startRun("timer", minutes * 60, "");
+      finishAndClose("focusRunning", { t: clockSpan(minutes * 60) });
+    });
+    document.getElementById("alarm-add").addEventListener("click", () => {
+      const at = document.getElementById("alarm-at").value;
+      if (!at) {
+        focusNote("focusAlarmBlank");
+        return;
+      }
+      const name = document.getElementById("alarm-label").value.trim();
+      focus.alarms = [...focus.alarms, { id: `${Date.now()}`, at, name, last: "" }];
+      document.getElementById("alarm-label").value = "";
+      saveFocus();
+      paintFocus();
+      finishAndClose("focusAlarmSaved", { t: at });
+    });
+    document.getElementById("schedule-add").addEventListener("click", () => {
+      const at = document.getElementById("schedule-at").value;
+      const what = document.getElementById("schedule-what").value.trim();
+      if (!at || !what) {
+        focusNote("focusScheduleBlank");
+        return;
+      }
+      focus.schedule = [...focus.schedule, { id: `${Date.now()}`, at, name: what, last: "" }];
+      document.getElementById("schedule-what").value = "";
+      saveFocus();
+      paintFocus();
+      finishAndClose("focusScheduleSaved", { t: at, name: what });
+    });
+    document.getElementById("reward-use").addEventListener("click", () => {
+      if (focus.reward < 25) {
+        focusNote("focusRewardEmpty");
+        return;
+      }
+      focus.reward -= 25;
+      saveFocus();
+      startRun("reward", 25 * 60, "");
+      finishAndClose("focusRewardUsed");
+    });
+    document.getElementById("reward-reset").addEventListener("click", () => {
+      focus.reward = 0;
+      saveFocus();
+      paintFocus();
+      finishAndClose("focusRewardCleared");
+    });
+    (async () => {
+      await loadConfig();
+      restoreControls();
+      restoreFocus();
+      paintFocus();
+      paintClock();
+      setInterval(tickFocus, 1000);
+      let remote = { rev: 0, commandSeq: 0, body: null, recording: false };
+      try {
+        const response = await fetch("/controls", { cache: "no-store" });
+        if (response.ok) remote = await response.json();
+      } catch (_err) {
+        remote = { rev: 0, commandSeq: 0, body: null, recording: false };
+      }
+      if (remote.body) {
+        appliedRev = remote.rev || 0;
+        applyBody(remote.body, false);
+      } else await pushControls();
+      appliedCommand = remote.commandSeq || 0;
+      if (remote.recording) {
+        fetch("/controls", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recording: false }),
+        }).catch(() => {});
+      }
+      applyLang();
+      setInterval(pullControls, 400);
+    })();
+  </script>
+</body>
+</html>
